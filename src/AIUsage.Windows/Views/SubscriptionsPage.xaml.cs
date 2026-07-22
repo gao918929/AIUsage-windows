@@ -23,6 +23,7 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
     private string searchText = string.Empty;
     private bool showHiddenAccounts;
     private bool isPageBatchManaging;
+    private bool isConnectSourcePickerVisible;
     private string statusMessage = string.Empty;
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -31,6 +32,7 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
     public ObservableCollection<ProviderFilterChip> SourceFilters { get; } = new();
     public ObservableCollection<ProviderFilterChip> StatusFilters { get; } = new();
     public ObservableCollection<ProviderSummaryChip> SummaryChips { get; } = new();
+    public ObservableCollection<ConnectSourceOption> ConnectSourceOptions { get; } = new();
 
     public string StatusMessage
     {
@@ -43,6 +45,20 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
     public string HiddenAccountsButtonText => showHiddenAccounts ? "只看监控" : "已隐藏账号";
 
     public Visibility PageBatchBarVisibility => isPageBatchManaging ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility ConnectSourcePickerVisibility => isConnectSourcePickerVisible ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility EmptyStateVisibility => VisibleGroups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility AccountGroupsVisibility => VisibleGroups.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+
+    public string EmptyStateTitle => AllAccounts().Any()
+        ? "没有匹配的账号"
+        : "还没有检测到本机订阅账号";
+
+    public string EmptyStateDescription => AllAccounts().Any()
+        ? "试试其他来源、状态筛选或搜索关键词。"
+        : "连接你正在使用的应用账号，AIUsage 只会在检测到真实本机来源后显示账号卡片。";
 
     public string SelectedBatchSummaryText
     {
@@ -62,9 +78,11 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
         DataContext = this;
 
         allGroups = LoadDetectedProviderGroups();
-        var detectedCount = AllAccounts().Count(account => account.Status != SubscriptionAccountStatus.NeedsConnection);
-        var waitingCount = AllAccounts().Count(account => account.Status == SubscriptionAccountStatus.NeedsConnection);
-        ApplyFilters($"Windows 已检查本机登录位置：检测到 {detectedCount} 个可连接来源，{waitingCount} 个待连接来源。额度窗口等待 Windows 后端刷新。");
+        RefreshConnectSourceOptions();
+        var detectedCount = AllAccounts().Count();
+        ApplyFilters(detectedCount == 0
+            ? "Windows 已检查本机登录位置：还没有检测到本机订阅账号；点击“添加应用”选择连接来源。"
+            : $"Windows 已检查本机登录位置：检测到 {detectedCount} 个本机来源。额度窗口等待 Windows 后端刷新。");
     }
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -113,17 +131,12 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
     private void ManageSourcesButton_Click(object sender, RoutedEventArgs e)
     {
         var detected = allGroups
-            .Where(group => group.Accounts.Any(account => account.Status != SubscriptionAccountStatus.NeedsConnection))
-            .Select(group => group.ProviderName)
-            .ToList();
-        var waiting = allGroups
-            .Where(group => group.Accounts.All(account => account.Status == SubscriptionAccountStatus.NeedsConnection))
+            .Where(group => group.Accounts.Count > 0)
             .Select(group => group.ProviderName)
             .ToList();
 
         var detectedText = detected.Count == 0 ? "暂无" : string.Join("、", detected);
-        var waitingText = waiting.Count == 0 ? "暂无" : string.Join("、", waiting);
-        StatusMessage = $"已检测来源：{detectedText}；待连接来源：{waitingText}。本页状态来自 Windows 常见凭据路径和环境变量。";
+        StatusMessage = $"已检测来源：{detectedText}。点击“添加应用”可查看可连接来源和登录说明；本页只展示真实检测到的本机账号。";
     }
 
     private void HiddenAccountsButton_Click(object sender, RoutedEventArgs e)
@@ -137,35 +150,66 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
 
     private void AddAppButton_Click(object sender, RoutedEventArgs e)
     {
-        var existingProviderIds = allGroups.Select(group => group.ProviderId).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var schema = CreateProviderSchemas().FirstOrDefault(item => !existingProviderIds.Contains(item.ProviderId));
-        if (schema is null)
+        isConnectSourcePickerVisible = true;
+        OnPropertyChanged(nameof(ConnectSourcePickerVisibility));
+        RefreshConnectSourceOptions();
+        ApplyFilters("请选择要连接的来源；只有检测到真实本机账号后才会出现在订阅账号列表中。");
+    }
+
+    private void CloseConnectSourcePickerButton_Click(object sender, RoutedEventArgs e)
+    {
+        isConnectSourcePickerVisible = false;
+        OnPropertyChanged(nameof(ConnectSourcePickerVisibility));
+    }
+
+    private void ConnectSourceOptionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string providerId })
         {
-            StatusMessage = "内置应用来源都已显示；后续新增来源会通过 Windows ProviderAuth 接入。";
             return;
         }
 
-        var group = CreateProviderGroup(schema);
-        foreach (var account in group.Accounts)
+        var schema = CreateProviderSchemas().FirstOrDefault(item => item.ProviderId == providerId);
+        if (schema is null)
         {
-            account.BatchVisibility = isPageBatchManaging ? Visibility.Visible : Visibility.Collapsed;
+            StatusMessage = "此来源暂未登记 Windows 连接路径。";
+            return;
         }
 
-        allGroups.Add(group);
-        selectedProviderFilter = group.ProviderId;
-        ApplyFilters($"已添加 {group.ProviderName} 来源；系统已检查 {schema.PrimarySourceDisplay}。");
+        var detectedGroup = CreateDetectedProviderGroup(schema);
+        if (detectedGroup is null)
+        {
+            StatusMessage = $"{schema.ProviderName} 连接说明：{schema.ConnectInstruction}";
+            RefreshConnectSourceOptions();
+            return;
+        }
+
+        AddOrReplaceDetectedProviderGroup(detectedGroup);
+        selectedProviderFilter = detectedGroup.ProviderId;
+        isConnectSourcePickerVisible = false;
+        OnPropertyChanged(nameof(ConnectSourcePickerVisibility));
+        ApplyFilters($"已检测到 {detectedGroup.ProviderName} 的 {detectedGroup.Accounts.Count} 个本机来源，已加入订阅账号列表。");
     }
 
     private void RefreshProviderButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { Tag: string providerId } &&
-            RefreshProviderGroup(providerId) is { } group)
+        if (sender is not FrameworkElement { Tag: string providerId })
         {
-            var detectedCount = group.Accounts.Count(account => account.Status != SubscriptionAccountStatus.NeedsConnection);
-            ApplyFilters(detectedCount == 0
-                ? $"已刷新 {group.ProviderName}：本机常见位置仍未发现登录凭据。"
-                : $"已刷新 {group.ProviderName}：检测到 {detectedCount} 个本机来源，额度窗口等待读取。");
+            return;
         }
+
+        var providerName = allGroups.FirstOrDefault(group => group.ProviderId == providerId)?.ProviderName
+            ?? CreateProviderSchemas().FirstOrDefault(item => item.ProviderId == providerId)?.ProviderName
+            ?? providerId;
+        var group = RefreshProviderGroup(providerId);
+        if (group is null)
+        {
+            selectedProviderFilter = AllFilterId;
+            ApplyFilters($"已刷新 {providerName}：本机常见位置仍未发现登录凭据。");
+            return;
+        }
+
+        ApplyFilters($"已刷新 {group.ProviderName}：检测到 {group.Accounts.Count} 个本机来源，额度窗口等待读取。");
     }
 
     private void AddProviderAccountButton_Click(object sender, RoutedEventArgs e)
@@ -185,22 +229,17 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
         var group = RefreshProviderGroup(providerId);
         if (group is null)
         {
+            ApplyFilters($"{schema.ProviderName} 尚未连接；请完成官方登录或导入到 {schema.PrimarySourceDisplay}。");
             return;
         }
 
-        var connectedAccount = group.Accounts.FirstOrDefault(account => account.Status != SubscriptionAccountStatus.NeedsConnection);
+        var connectedAccount = group.Accounts.FirstOrDefault();
         if (connectedAccount is not null)
         {
             connectedAccount.LastRefreshText = "刚刚检查";
             StatusMessage = $"已检查 {group.ProviderName} 导入来源，发现 {connectedAccount.AccountIdentity}；后端接入后会写入 AccountStore。";
             NotifyBatchStateChanged();
             return;
-        }
-
-        var waitingAccount = group.Accounts.FirstOrDefault();
-        if (waitingAccount is not null)
-        {
-            waitingAccount.LastRefreshText = "刚刚检查";
         }
 
         StatusMessage = $"{group.ProviderName} 尚未连接；请完成官方登录或导入到 {schema.PrimarySourceDisplay}。";
@@ -344,6 +383,13 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
     {
         var refreshedGroup = RefreshProviderGroup(account.ProviderId);
         var refreshedAccount = refreshedGroup?.Accounts.FirstOrDefault(item => item.Id == account.Id);
+        if (refreshedGroup is null)
+        {
+            account.LastRefreshText = "刚刚";
+            ApplyFilters($"已同步 {account.ProviderName}：未再发现这个本机来源，请重新登录或通过“添加应用”查看连接说明。");
+            return;
+        }
+
         if (refreshedAccount is not null)
         {
             refreshedAccount.LastRefreshText = "刚刚";
@@ -393,12 +439,24 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
         RebuildSourceFilters(baseAccounts);
         RebuildStatusFilters(baseAccounts);
         RebuildSummaryChips(baseAccounts);
+        RefreshConnectSourceOptions();
         NotifyBatchStateChanged();
+        OnPropertyChanged(nameof(EmptyStateVisibility));
+        OnPropertyChanged(nameof(AccountGroupsVisibility));
+        OnPropertyChanged(nameof(EmptyStateTitle));
+        OnPropertyChanged(nameof(EmptyStateDescription));
 
         var accountCount = visibleGroups.Sum(group => group.Accounts.Count);
         StatusMessage = message ?? (accountCount == 0
-            ? "没有匹配的账号；换一个搜索词或筛选条件即可继续查找。"
+            ? BuildEmptyStatusMessage()
             : $"当前显示 {accountCount} 个账号，来自 {visibleGroups.Count} 个应用来源。");
+    }
+
+    private string BuildEmptyStatusMessage()
+    {
+        return AllAccounts().Any()
+            ? "没有匹配的账号；换一个搜索词或筛选条件即可继续查找。"
+            : "还没有检测到本机订阅账号；点击“添加应用”选择连接来源。";
     }
 
     private bool MatchesSearch(SubscriptionAccountCard account)
@@ -435,11 +493,19 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
             ProviderFilterChip.Create(AllFilterId, "全部来源", baseAccounts.Count, selectedProviderFilter == AllFilterId, BrushFactory.Indigo)
         };
 
-        filters.AddRange(allGroups.Select(group =>
-        {
-            var count = baseAccounts.Count(account => account.ProviderId == group.ProviderId);
-            return ProviderFilterChip.Create(group.ProviderId, group.ProviderName, count, selectedProviderFilter == group.ProviderId, group.AccentBrush);
-        }));
+        filters.AddRange(allGroups
+            .Select(group => new
+            {
+                Group = group,
+                Count = baseAccounts.Count(account => account.ProviderId == group.ProviderId)
+            })
+            .Where(item => item.Count > 0)
+            .Select(item => ProviderFilterChip.Create(
+                item.Group.ProviderId,
+                item.Group.ProviderName,
+                item.Count,
+                selectedProviderFilter == item.Group.ProviderId,
+                item.Group.AccentBrush)));
 
         ReplaceCollection(SourceFilters, filters);
     }
@@ -486,7 +552,13 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
             account => new AccountInteractionState(account.IsHidden, account.IsSelected, account.IsActiveAccount),
             StringComparer.OrdinalIgnoreCase);
 
-        var refreshedGroup = CreateProviderGroup(schema);
+        var refreshedGroup = CreateDetectedProviderGroup(schema);
+        if (refreshedGroup is null)
+        {
+            allGroups.RemoveAt(index);
+            return null;
+        }
+
         foreach (var account in refreshedGroup.Accounts)
         {
             if (previousStates.TryGetValue(account.Id, out var state))
@@ -514,20 +586,80 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
         OnPropertyChanged(nameof(SelectedBatchSummaryText));
     }
 
+    private void AddOrReplaceDetectedProviderGroup(SubscriptionProviderGroup detectedGroup)
+    {
+        foreach (var account in detectedGroup.Accounts)
+        {
+            account.BatchVisibility = isPageBatchManaging ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        var index = allGroups.FindIndex(item => item.ProviderId == detectedGroup.ProviderId);
+        if (index < 0)
+        {
+            allGroups.Add(detectedGroup);
+            return;
+        }
+
+        var previousStates = allGroups[index].Accounts.ToDictionary(
+            account => account.Id,
+            account => new AccountInteractionState(account.IsHidden, account.IsSelected, account.IsActiveAccount),
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (var account in detectedGroup.Accounts)
+        {
+            if (previousStates.TryGetValue(account.Id, out var state))
+            {
+                account.IsHidden = state.IsHidden;
+                account.IsSelected = state.IsSelected;
+                account.IsActiveAccount = state.IsActiveAccount;
+            }
+        }
+
+        allGroups[index] = detectedGroup;
+    }
+
+    private void RefreshConnectSourceOptions()
+    {
+        var detectedProviderIds = allGroups
+            .Where(group => group.Accounts.Count > 0)
+            .Select(group => group.ProviderId)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var options = CreateProviderSchemas()
+            .Select(schema => new ConnectSourceOption(
+                schema.ProviderId,
+                schema.ProviderName,
+                schema.ProviderInitials,
+                schema.PrimarySourceDisplay,
+                schema.ConnectInstruction,
+                schema.AccentBrush,
+                isDetected: detectedProviderIds.Contains(schema.ProviderId)))
+            .ToList();
+
+        ReplaceCollection(ConnectSourceOptions, options);
+    }
+
     private static List<SubscriptionProviderGroup> LoadDetectedProviderGroups()
     {
         return CreateProviderSchemas()
             .Where(schema => schema.IsDefault)
-            .Select(CreateProviderGroup)
+            .Select(CreateDetectedProviderGroup)
+            .OfType<SubscriptionProviderGroup>()
+            .Where(group => group.Accounts.Count > 0)
             .ToList();
     }
 
-    private static SubscriptionProviderGroup CreateProviderGroup(ProviderSourceSchema schema)
+    private static SubscriptionProviderGroup? CreateDetectedProviderGroup(ProviderSourceSchema schema)
     {
         var candidates = schema.DiscoverAccounts();
-        var accounts = candidates.Count == 0
-            ? new List<SubscriptionAccountCard> { CreateWaitingAccount(schema) }
-            : candidates.Select((candidate, index) => CreateDetectedAccount(schema, candidate, index)).ToList();
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
+        var accounts = candidates
+            .Select((candidate, index) => CreateDetectedAccount(schema, candidate, index))
+            .ToList();
 
         return new SubscriptionProviderGroup(
             schema.ProviderId,
@@ -558,28 +690,6 @@ public sealed partial class SubscriptionsPage : Page, INotifyPropertyChanged
             supportsCliActivation: schema.SupportsCliActivation,
             sourcePath: candidate.SourcePath,
             isActiveAccount: schema.SupportsCliActivation && index == 0 && candidate.Status != SubscriptionAccountStatus.NeedsConnection,
-            windows: CreatePendingQuotaWindows(schema));
-    }
-
-    private static SubscriptionAccountCard CreateWaitingAccount(ProviderSourceSchema schema)
-    {
-        return new SubscriptionAccountCard(
-            $"{schema.ProviderId}-waiting",
-            schema.ProviderId,
-            schema.ProviderName,
-            schema.ProviderInitials,
-            "等待连接",
-            schema.PrimarySourceDisplay,
-            "待连接",
-            SubscriptionAccountStatus.NeedsConnection,
-            null,
-            "待连接",
-            $"未在 {schema.PrimarySourceDisplay} 发现登录凭据",
-            schema.PrimarySourceDisplay,
-            "尚未发现",
-            schema.AccentBrush,
-            supportsCliActivation: schema.SupportsCliActivation,
-            sourcePath: schema.PrimarySourcePath,
             windows: CreatePendingQuotaWindows(schema));
     }
 
@@ -1518,6 +1628,43 @@ public sealed class ProviderSummaryChip
     public SolidColorBrush AccentBrush { get; private init; } = BrushFactory.Indigo;
     public SolidColorBrush BackgroundBrush { get; private init; } = BrushFactory.NeutralBackground;
     public SolidColorBrush BorderBrush { get; private init; } = BrushFactory.NeutralBorder;
+}
+
+public sealed class ConnectSourceOption
+{
+    public ConnectSourceOption(
+        string providerId,
+        string providerName,
+        string providerInitials,
+        string sourceDisplay,
+        string connectInstruction,
+        SolidColorBrush accentBrush,
+        bool isDetected)
+    {
+        ProviderId = providerId;
+        ProviderName = providerName;
+        ProviderInitials = providerInitials;
+        SourceDisplay = sourceDisplay;
+        ConnectInstruction = connectInstruction;
+        AccentBrush = accentBrush;
+        BackgroundBrush = BrushFactory.WithOpacity(accentBrush, isDetected ? 0.12 : 0.06);
+        BorderBrush = BrushFactory.WithOpacity(accentBrush, isDetected ? 0.32 : 0.18);
+        StatusText = isDetected ? "已检测" : "可连接";
+        StatusForegroundBrush = isDetected ? BrushFactory.Green : BrushFactory.Blue;
+        StatusBackgroundBrush = BrushFactory.WithOpacity(StatusForegroundBrush, 0.12);
+    }
+
+    public string ProviderId { get; }
+    public string ProviderName { get; }
+    public string ProviderInitials { get; }
+    public string SourceDisplay { get; }
+    public string ConnectInstruction { get; }
+    public string StatusText { get; }
+    public SolidColorBrush AccentBrush { get; }
+    public SolidColorBrush BackgroundBrush { get; }
+    public SolidColorBrush BorderBrush { get; }
+    public SolidColorBrush StatusForegroundBrush { get; }
+    public SolidColorBrush StatusBackgroundBrush { get; }
 }
 
 public abstract class NotifyModel : INotifyPropertyChanged

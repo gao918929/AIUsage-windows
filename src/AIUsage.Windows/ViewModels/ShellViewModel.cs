@@ -54,16 +54,16 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         return section switch
         {
-            AppSectionId.Dashboard => "\uE80F",
-            AppSectionId.Subscriptions => "\uE77B",
-            AppSectionId.CpaGateway => "\uE7C3",
-            AppSectionId.ApiProviders => "\uE8AC",
+            AppSectionId.Dashboard => "\uE9F9",
+            AppSectionId.Subscriptions => "\uE716",
+            AppSectionId.CpaGateway => "\uE968",
+            AppSectionId.ApiProviders => "\uE7B8",
             AppSectionId.Claude => "\uE753",
             AppSectionId.Codex => "\uE943",
-            AppSectionId.OpenCode => "\uE774",
+            AppSectionId.OpenCode => "\uEC7A",
             AppSectionId.UsageStats => "\uE9D2",
-            AppSectionId.CallAnalytics => "\uE9D9",
-            AppSectionId.Inbox => "\uE715",
+            AppSectionId.CallAnalytics => "\uE950",
+            AppSectionId.Inbox => "\uE7E7",
             AppSectionId.Settings => "\uE713",
             _ => "\uE10F"
         };

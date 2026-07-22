@@ -35,6 +35,48 @@ public class SubscriptionsPageSourceTests
     }
 
     [Fact]
+    public async Task SubscriptionsPageDoesNotCreateWaitingAccountsForMissingLocalSources()
+    {
+        var (_, source) = await ReadSubscriptionsPageSourcesAsync();
+
+        Assert.DoesNotContain("CreateWaitingAccount", source);
+        Assert.DoesNotContain("-waiting", source);
+        Assert.DoesNotContain("等待连接", source);
+        Assert.DoesNotContain("new List<SubscriptionAccountCard> {", source);
+
+        Assert.Contains("CreateDetectedProviderGroup", source);
+        Assert.Contains("Where(group => group.Accounts.Count > 0)", source);
+    }
+
+    [Fact]
+    public async Task SubscriptionsPageAddAppShowsSourcePickerWithoutAddingSchemaAsAccount()
+    {
+        var (xaml, source) = await ReadSubscriptionsPageSourcesAsync();
+        var combined = xaml + "\n" + source;
+
+        Assert.Contains("ConnectSourcePickerVisibility", combined);
+        Assert.Contains("ConnectSourceOptions", combined);
+        Assert.Contains("请选择要连接的来源", combined);
+        Assert.Contains("连接来源", combined);
+
+        Assert.DoesNotContain("var group = CreateProviderGroup(schema)", source);
+        Assert.DoesNotContain("allGroups.Add(group)", source);
+        Assert.DoesNotContain("ApplyFilters($\"已添加 {group.ProviderName} 来源", source);
+    }
+
+    [Fact]
+    public async Task SubscriptionsPageShowsChineseEmptyStateWhenNoAccountsAreDetected()
+    {
+        var (xaml, source) = await ReadSubscriptionsPageSourcesAsync();
+        var combined = xaml + "\n" + source;
+
+        Assert.Contains("EmptyStateVisibility", combined);
+        Assert.Contains("还没有检测到本机订阅账号", combined);
+        Assert.Contains("连接你正在使用的应用账号", combined);
+        Assert.Contains("连接来源", combined);
+    }
+
+    [Fact]
     public async Task SubscriptionsPageKeepsActionsInsideAvailableWidth()
     {
         var (xaml, _) = await ReadSubscriptionsPageSourcesAsync();

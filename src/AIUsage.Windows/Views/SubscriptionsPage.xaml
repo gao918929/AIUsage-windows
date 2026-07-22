@@ -213,7 +213,135 @@
                                Style="{StaticResource SecondaryTextBlockStyle}" />
                 </Border>
 
-                <ItemsControl ItemsSource="{Binding VisibleGroups}">
+                <Border Padding="14"
+                        CornerRadius="8"
+                        BorderThickness="1"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Visibility="{Binding ConnectSourcePickerVisibility}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto"
+                              ColumnSpacing="12">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="请选择要连接的来源"
+                                           FontSize="16"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="选择你正在使用的应用，查看 Windows 上的登录或导入位置。只有检测到真实本机来源后，才会出现在账号列表中。"
+                                           TextWrapping="Wrap"
+                                           Style="{StaticResource SecondaryTextBlockStyle}" />
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource QuietIconButtonStyle}"
+                                    Click="CloseConnectSourcePickerButton_Click"
+                                    ToolTipService.ToolTip="关闭连接来源选择">
+                                <FontIcon Glyph="&#xE711;"
+                                          FontFamily="Segoe Fluent Icons"
+                                          FontSize="12" />
+                            </Button>
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding ConnectSourceOptions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0,0,0,8"
+                                            Padding="12"
+                                            CornerRadius="6"
+                                            BorderThickness="1"
+                                            BorderBrush="{Binding BorderBrush}"
+                                            Background="{Binding BackgroundBrush}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto"
+                                              ColumnSpacing="12">
+                                            <Border Width="34"
+                                                    Height="34"
+                                                    CornerRadius="17"
+                                                    Background="{Binding AccentBrush}">
+                                                <TextBlock Text="{Binding ProviderInitials}"
+                                                           Foreground="White"
+                                                           FontWeight="SemiBold"
+                                                           FontSize="12"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" />
+                                            </Border>
+
+                                            <StackPanel Grid.Column="1"
+                                                        Spacing="3">
+                                                <StackPanel Orientation="Horizontal"
+                                                            Spacing="8">
+                                                    <TextBlock Text="{Binding ProviderName}"
+                                                               FontWeight="SemiBold" />
+                                                    <Border Padding="7,3"
+                                                            CornerRadius="10"
+                                                            Background="{Binding StatusBackgroundBrush}">
+                                                        <TextBlock Text="{Binding StatusText}"
+                                                                   FontSize="11"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{Binding StatusForegroundBrush}" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding SourceDisplay}"
+                                                           FontSize="12"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                <TextBlock Text="{Binding ConnectInstruction}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Style="{StaticResource SecondaryTextBlockStyle}" />
+                                            </StackPanel>
+
+                                            <Button Grid.Column="2"
+                                                    Tag="{Binding ProviderId}"
+                                                    Click="ConnectSourceOptionButton_Click"
+                                                    VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal"
+                                                            Spacing="5">
+                                                    <FontIcon Glyph="&#xE8A5;"
+                                                              FontFamily="Segoe Fluent Icons"
+                                                              FontSize="12" />
+                                                    <TextBlock Text="查看说明" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="24"
+                        CornerRadius="8"
+                        BorderThickness="1"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Visibility="{Binding EmptyStateVisibility}">
+                    <StackPanel Spacing="12"
+                                HorizontalAlignment="Left"
+                                MaxWidth="540">
+                        <FontIcon Glyph="&#xE716;"
+                                  FontFamily="Segoe Fluent Icons"
+                                  FontSize="42"
+                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="{Binding EmptyStateTitle}"
+                                   FontSize="20"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding EmptyStateDescription}"
+                                   TextWrapping="Wrap"
+                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                        <Button Click="AddAppButton_Click"
+                                Style="{StaticResource ToolbarButtonStyle}">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="6">
+                                <FontIcon Glyph="&#xE710;"
+                                          FontFamily="Segoe Fluent Icons"
+                                          FontSize="13" />
+                                <TextBlock Text="连接来源" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding VisibleGroups}"
+                              Visibility="{Binding AccountGroupsVisibility}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Spacing="10" Margin="0,0,0,12">
