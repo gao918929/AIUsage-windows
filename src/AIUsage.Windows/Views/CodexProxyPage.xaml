@@ -1,0 +1,780 @@
+<Page
+    x:Class="AIUsage.Windows.Views.CodexProxyPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Page.Resources>
+        <Style x:Key="CodexToolbarButtonStyle" TargetType="Button">
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="10,6" />
+        </Style>
+
+        <Style x:Key="CodexIconButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinWidth" Value="32" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="16" />
+        </Style>
+
+        <Style x:Key="CodexCardStyle" TargetType="Border">
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+        </Style>
+
+        <Style x:Key="CodexPillStyle" TargetType="Border">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+        </Style>
+
+        <Style x:Key="CodexTinyLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Style>
+    </Page.Resources>
+
+    <Grid RowDefinitions="Auto,*">
+        <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1"
+                Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <Grid Padding="20,14"
+                  ColumnDefinitions="Auto,*,Auto"
+                  ColumnSpacing="14">
+                <Border Width="44"
+                        Height="44"
+                        CornerRadius="8"
+                        Background="{Binding BrandSoftBrush}">
+                    <FontIcon Glyph="&#xE756;"
+                              FontFamily="Segoe Fluent Icons"
+                              FontSize="22"
+                              Foreground="{Binding BrandBrush}" />
+                </Border>
+
+                <StackPanel Grid.Column="1" Spacing="3">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Codex 代理"
+                                   Style="{StaticResource PageTitleTextBlockStyle}" />
+                        <Border Style="{StaticResource CodexPillStyle}"
+                                Background="{Binding RuntimeBadgeBackgroundBrush}"
+                                BorderBrush="{Binding RuntimeBadgeBorderBrush}"
+                                VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <FontIcon Glyph="{Binding RuntimeGlyph}"
+                                          FontFamily="Segoe Fluent Icons"
+                                          FontSize="10"
+                                          Foreground="{Binding RuntimeBrush}" />
+                                <TextBlock Text="{Binding RuntimeStateText}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="{Binding RuntimeBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="管理 Codex 全局代理、订阅账号、节点热切换、模型路由与本机健康检查"
+                               Style="{StaticResource SecondaryTextBlockStyle}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center">
+                    <Button Style="{StaticResource CodexToolbarButtonStyle}"
+                            Click="RefreshButton_Click"
+                            ToolTipService.ToolTip="刷新 Codex 账号、节点和代理状态">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE72C;"
+                                      FontFamily="Segoe Fluent Icons"
+                                      FontSize="13" />
+                            <TextBlock Text="刷新" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource CodexToolbarButtonStyle}"
+                            Click="AddNodeButton_Click"
+                            ToolTipService.ToolTip="新增一个 Codex 兼容节点">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE710;"
+                                      FontFamily="Segoe Fluent Icons"
+                                      FontSize="13" />
+                            <TextBlock Text="添加节点" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource CodexToolbarButtonStyle}"
+                            Click="ApplyConfigButton_Click"
+                            ToolTipService.ToolTip="将当前节点应用为 Codex 全局代理">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE8FB;"
+                                      FontFamily="Segoe Fluent Icons"
+                                      FontSize="13" />
+                            <TextBlock Text="应用配置" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource CodexToolbarButtonStyle}"
+                            Click="CopyEnvironmentButton_Click"
+                            ToolTipService.ToolTip="复制 Codex 启动所需环境变量">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE8C8;"
+                                      FontFamily="Segoe Fluent Icons"
+                                      FontSize="13" />
+                            <TextBlock Text="复制环境变量" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="1180"
+                        Padding="18"
+                        Spacing="14">
+                <ItemsControl ItemsSource="{Binding SummaryMetrics}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border MinWidth="170"
+                                    Padding="14"
+                                    CornerRadius="8"
+                                    BorderThickness="1"
+                                    BorderBrush="{Binding BorderBrush}"
+                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <Border Width="34"
+                                            Height="34"
+                                            CornerRadius="7"
+                                            Background="{Binding BackgroundBrush}">
+                                        <FontIcon Glyph="{Binding Glyph}"
+                                                  FontFamily="Segoe Fluent Icons"
+                                                  FontSize="15"
+                                                  Foreground="{Binding AccentBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Text="{Binding Label}"
+                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                        <TextBlock Text="{Binding Value}"
+                                                   FontSize="20"
+                                                   FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Detail}"
+                                                   Style="{StaticResource SecondaryTextBlockStyle}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Grid ColumnDefinitions="1.35*,1*"
+                      ColumnSpacing="14">
+                    <StackPanel Spacing="14">
+                        <Border Style="{StaticResource CodexCardStyle}"
+                                BorderBrush="{Binding RuntimeBadgeBorderBrush}">
+                            <Grid RowDefinitions="Auto,Auto"
+                                  RowSpacing="12">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="36"
+                                            Height="36"
+                                            CornerRadius="8"
+                                            Background="{Binding RuntimeBadgeBackgroundBrush}">
+                                        <FontIcon Glyph="{Binding RuntimeGlyph}"
+                                                  FontFamily="Segoe Fluent Icons"
+                                                  FontSize="16"
+                                                  Foreground="{Binding RuntimeBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Text="运行状态"
+                                                   Style="{StaticResource SectionHeaderTextBlockStyle}" />
+                                        <TextBlock Text="{Binding RuntimeDetailText}"
+                                                   TextWrapping="Wrap"
+                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="2"
+                                                  IsOn="{Binding GlobalProxyEnabled, Mode=TwoWay}"
+                                                  Toggled="GlobalProxy_Toggled"
+                                                  OnContent="已启用"
+                                                  OffContent="未启用" />
+                                </Grid>
+
+                                <Grid Grid.Row="1"
+                                      ColumnDefinitions="*,*,*"
+                                      ColumnSpacing="8">
+                                    <Border Style="{StaticResource CodexPillStyle}">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="固定入口" Style="{StaticResource CodexTinyLabelStyle}" />
+                                            <TextBlock Text="{Binding GlobalEndpoint}"
+                                                       FontFamily="Consolas"
+                                                       IsTextSelectionEnabled="True"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Style="{StaticResource CodexPillStyle}">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="虚拟模型" Style="{StaticResource CodexTinyLabelStyle}" />
+                                            <TextBlock Text="{Binding VirtualModel}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="2" Style="{StaticResource CodexPillStyle}">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="最近应用" Style="{StaticResource CodexTinyLabelStyle}" />
+                                            <TextBlock Text="{Binding LastAppliedText}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CodexCardStyle}">
+                            <Grid RowDefinitions="Auto,Auto,Auto"
+                                  RowSpacing="12">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="36"
+                                            Height="36"
+                                            CornerRadius="8"
+                                            Background="{Binding BrandSoftBrush}">
+                                        <FontIcon Glyph="&#xE968;"
+                                                  FontFamily="Segoe Fluent Icons"
+                                                  FontSize="16"
+                                                  Foreground="{Binding BrandBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Text="全局代理配置"
+                                                   Style="{StaticResource SectionHeaderTextBlockStyle}" />
+                                        <TextBlock Text="固定本机入口转发到当前 Codex 节点；端口、虚拟模型和局域网策略可在此调整。"
+                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource CodexToolbarButtonStyle}"
+                                            Click="ApplyConfigButton_Click"
+                                            ToolTipService.ToolTip="应用当前全局代理设置">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE74E;"
+                                                      FontFamily="Segoe Fluent Icons"
+                                                      FontSize="13" />
+                                            <TextBlock Text="应用" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+
+                                <Grid Grid.Row="1"
+                                      ColumnDefinitions="1.4*,120,1.2*,Auto"
+                                      ColumnSpacing="10">
+                                    <ComboBox Header="激活节点"
+                                              ItemsSource="{Binding CodexNodes}"
+                                              SelectedItem="{Binding SelectedCodexNode, Mode=TwoWay}"
+                                              DisplayMemberPath="Name"
+                                              SelectionChanged="GlobalNode_SelectionChanged" />
+                                    <NumberBox Grid.Column="1"
+                                               Header="端口"
+                                               Minimum="1024"
+                                               Maximum="65535"
+                                               SpinButtonPlacementMode="Compact"
+                                               Value="{Binding GlobalPort, Mode=TwoWay}"
+                                               ValueChanged="GlobalPort_ValueChanged" />
+                                    <TextBox Grid.Column="2"
+                                             Header="虚拟模型"
+                                             Text="{Binding VirtualModel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             TextChanged="VirtualModel_TextChanged" />
+                                    <ToggleSwitch Grid.Column="3"
+                                                  Header="局域网"
+                                                  IsOn="{Binding AllowLan, Mode=TwoWay}"
+                                                  Toggled="AllowLan_Toggled"
+                                                  OnContent="允许"
+                                                  OffContent="仅本机" />
+                                </Grid>
+
+                                <TextBlock Grid.Row="2"
+                                           Text="{Binding GlobalConfigLine}"
+                                           FontFamily="Consolas"
+                                           IsTextSelectionEnabled="True"
+                                           Style="{StaticResource SecondaryTextBlockStyle}" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CodexCardStyle}">
+                            <Grid RowDefinitions="Auto,Auto"
+                                  RowSpacing="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="Codex 配置片段"
+                                                   Style="{StaticResource SectionHeaderTextBlockStyle}" />
+                                        <TextBlock Text="生成写入 ~/.codex/config.toml 的托管配置片段，可与通用 API 提供商配置合并。"
+                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1"
+                                                Orientation="Horizontal"
+                                                Spacing="8">
+                                        <ToggleSwitch IsOn="{Binding MergeCommonConfig, Mode=TwoWay}"
+                                                      Toggled="MergeCommonConfig_Toggled"
+                                                      OnContent="合并通用配置"
+                                                      OffContent="仅 Codex" />
+                                        <Button Style="{StaticResource CodexToolbarButtonStyle}"
+                                                Click="CopyCommonConfigButton_Click"
+                                                ToolTipService.ToolTip="复制 config.toml 片段">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <FontIcon Glyph="&#xE8C8;"
+                                                          FontFamily="Segoe Fluent Icons"
+                                                          FontSize="13" />
+                                                <TextBlock Text="复制片段" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                                <Border Grid.Row="1"
+                                        Padding="12"
+                                        CornerRadius="8"
+                                        BorderThickness="1"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        Background="{ThemeResource LayerFillColorDefaultBrush}">
+                                    <TextBlock Text="{Binding CommonConfigText}"
+                                               FontFamily="Consolas"
+                                               FontSize="12"
+                                               IsTextSelectionEnabled="True"
+                                               TextWrapping="Wrap" />
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CodexCardStyle}">
+                            <Grid RowDefinitions="Auto,Auto,*"
+                                  RowSpacing="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding NodeListSummary}"
+                                                   Style="{StaticResource SectionHeaderTextBlockStyle}" />
+                                        <TextBlock Text="节点卡片支持激活、测试、复制启动变量、查看默认模型和本机代理入口。"
+                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource CodexToolbarButtonStyle}"
+                                            Click="AddNodeButton_Click"
+                                            ToolTipService.ToolTip="新增 Codex 节点">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE710;"
+                                                      FontFamily="Segoe Fluent Icons"
+                                                      FontSize="13" />
+                                            <TextBlock Text="添加节点" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+
+                                <TextBox x:Name="SearchBox"
+                                         Grid.Row="1"
+                                         Height="34"
+                                         PlaceholderText="搜索节点、Base URL、模型或路由"
+                                         TextChanged="SearchBox_TextChanged" />
+
+                                <ItemsControl Grid.Row="2"
+                                              ItemsSource="{Binding VisibleNodes}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Margin="0,0,0,10"
+                                                    Padding="14"
+                                                    CornerRadius="8"
+                                                    BorderThickness="1"
+                                                    BorderBrush="{Binding CardBorderBrush}"
+                                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                    Tapped="NodeCard_Tapped">
+                                                <Grid RowDefinitions="Auto,Auto,Auto"
+                                                      ColumnDefinitions="Auto,*,Auto"
+                                                      RowSpacing="10"
+                                                      ColumnSpacing="12">
+                                                    <Border Width="38"
+                                                            Height="38"
+                                                            CornerRadius="8"
+                                                            Background="{Binding AccentSoftBrush}">
+                                                        <FontIcon Glyph="&#xE756;"
+                                                                  FontFamily="Segoe Fluent Icons"
+                                                                  FontSize="16"
+                                                                  Foreground="{Binding AccentBrush}" />
+                                                    </Border>
+
+                                                    <StackPanel Grid.Column="1" Spacing="3">
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <TextBlock Text="{Binding Name}"
+                                                                       FontWeight="SemiBold"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                            <Border Padding="7,3"
+                                                                    CornerRadius="10"
+                                                                    Background="{Binding BadgeBackgroundBrush}"
+                                                                    BorderBrush="{Binding BadgeBorderBrush}"
+                                                                    BorderThickness="1">
+                                                                <TextBlock Text="{Binding ProviderBadge}"
+                                                                           FontSize="11"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{Binding AccentBrush}" />
+                                                            </Border>
+                                                            <Border Padding="7,3"
+                                                                    CornerRadius="10"
+                                                                    Background="{Binding StateBackgroundBrush}"
+                                                                    BorderBrush="{Binding StateBorderBrush}"
+                                                                    BorderThickness="1">
+                                                                <TextBlock Text="{Binding StateText}"
+                                                                           FontSize="11"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{Binding StateBrush}" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding BaseUrl}"
+                                                                   FontFamily="Consolas"
+                                                                   FontSize="12"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   IsTextSelectionEnabled="True"
+                                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                        <TextBlock Text="{Binding Description}"
+                                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="2"
+                                                                Orientation="Horizontal"
+                                                                Spacing="6"
+                                                                VerticalAlignment="Top">
+                                                        <ToggleSwitch IsOn="{Binding IsChosen, Mode=TwoWay}"
+                                                                      Toggled="NodeChosen_Toggled"
+                                                                      OnContent="启用"
+                                                                      OffContent="停用" />
+                                                        <Button Style="{StaticResource CodexIconButtonStyle}"
+                                                                Tag="test"
+                                                                CommandParameter="{Binding}"
+                                                                Click="NodeActionButton_Click"
+                                                                ToolTipService.ToolTip="测试该节点的连通性">
+                                                            <FontIcon Glyph="&#xE9D9;"
+                                                                      FontFamily="Segoe Fluent Icons"
+                                                                      FontSize="13"
+                                                                      Foreground="{Binding HealthBrush}" />
+                                                        </Button>
+                                                        <Button Style="{StaticResource CodexIconButtonStyle}"
+                                                                Tag="copy-env"
+                                                                CommandParameter="{Binding}"
+                                                                Click="NodeActionButton_Click"
+                                                                ToolTipService.ToolTip="复制该节点的环境变量">
+                                                            <FontIcon Glyph="&#xE8C8;"
+                                                                      FontFamily="Segoe Fluent Icons"
+                                                                      FontSize="13" />
+                                                        </Button>
+                                                    </StackPanel>
+
+                                                    <Grid Grid.Row="1"
+                                                          Grid.ColumnSpan="3"
+                                                          ColumnDefinitions="*,*,*,*"
+                                                          ColumnSpacing="8">
+                                                        <Border Style="{StaticResource CodexPillStyle}">
+                                                            <StackPanel Spacing="2">
+                                                                <TextBlock Text="请求" Style="{StaticResource CodexTinyLabelStyle}" />
+                                                                <TextBlock Text="{Binding RequestText}" FontWeight="SemiBold" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Grid.Column="1" Style="{StaticResource CodexPillStyle}">
+                                                            <StackPanel Spacing="2">
+                                                                <TextBlock Text="成功率" Style="{StaticResource CodexTinyLabelStyle}" />
+                                                                <TextBlock Text="{Binding SuccessRateText}" FontWeight="SemiBold" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Grid.Column="2" Style="{StaticResource CodexPillStyle}">
+                                                            <StackPanel Spacing="2">
+                                                                <TextBlock Text="令牌" Style="{StaticResource CodexTinyLabelStyle}" />
+                                                                <TextBlock Text="{Binding TokensText}" FontWeight="SemiBold" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Grid.Column="3" Style="{StaticResource CodexPillStyle}">
+                                                            <StackPanel Spacing="2">
+                                                                <TextBlock Text="连通性" Style="{StaticResource CodexTinyLabelStyle}" />
+                                                                <TextBlock Text="{Binding HealthText}" FontWeight="SemiBold" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Grid>
+
+                                                    <Grid Grid.Row="2"
+                                                          Grid.ColumnSpan="3"
+                                                          ColumnDefinitions="*,Auto"
+                                                          ColumnSpacing="10">
+                                                        <StackPanel Spacing="3">
+                                                            <TextBlock Text="默认模型"
+                                                                       Style="{StaticResource CodexTinyLabelStyle}" />
+                                                            <ComboBox MinWidth="240"
+                                                                      ItemsSource="{Binding Models}"
+                                                                      SelectedItem="{Binding DefaultModel, Mode=TwoWay}"
+                                                                      SelectionChanged="NodeModel_SelectionChanged" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1"
+                                                                    Spacing="3"
+                                                                    HorizontalAlignment="Right">
+                                                            <TextBlock Text="本机入口"
+                                                                       HorizontalAlignment="Right"
+                                                                       Style="{StaticResource CodexTinyLabelStyle}" />
+                                                            <TextBlock Text="{Binding ProxyEndpoint}"
+                                                                       FontFamily="Consolas"
+                                                                       IsTextSelectionEnabled="True"
+                                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Spacing="14">
+                        <Border Style="{StaticResource CodexCardStyle}">
+                            <Grid RowDefinitions="Auto,Auto"
+                                  RowSpacing="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="Codex 订阅账号"
+                                                   Style="{StaticResource SectionHeaderTextBlockStyle}" />
+                                        <TextBlock Text="账号模式与节点代理互斥，激活账号后会保留节点列表但停止全局转发。"
+                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource CodexIconButtonStyle}"
+                                            Click="RefreshAccountsButton_Click"
+                                            ToolTipService.ToolTip="刷新订阅账号状态">
+                                        <FontIcon Glyph="&#xE72C;"
+                                                  FontFamily="Segoe Fluent Icons"
+                                                  FontSize="13" />
+                                    </Button>
+                                </Grid>
+
+                                <ItemsControl Grid.Row="1"
+                                              ItemsSource="{Binding Accounts}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="12"
+                                                    Margin="0,0,0,8"
+                                                    CornerRadius="8"
+                                                    BorderThickness="1"
+                                                    BorderBrush="{Binding BorderBrush}"
+                                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                    <Border Width="32"
+                                                            Height="32"
+                                                            CornerRadius="7"
+                                                            Background="{Binding BackgroundBrush}">
+                                                        <FontIcon Glyph="&#xE77B;"
+                                                                  FontFamily="Segoe Fluent Icons"
+                                                                  FontSize="14"
+                                                                  Foreground="{Binding AccentBrush}" />
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" Spacing="3">
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding Email}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                        <TextBlock Text="{Binding DetailText}"
+                                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                    </StackPanel>
+                                                    <ToggleSwitch Grid.Column="2"
+                                                                  IsOn="{Binding IsChosen, Mode=TwoWay}"
+                                                                  Toggled="AccountChosen_Toggled"
+                                                                  OnContent="使用"
+                                                                  OffContent="停用" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CodexCardStyle}">
+                            <Grid RowDefinitions="Auto,Auto"
+                                  RowSpacing="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="健康检查"
+                                                   Style="{StaticResource SectionHeaderTextBlockStyle}" />
+                                        <TextBlock Text="检查本机配置目录、config.toml、auth.json、代理端口和当前节点。"
+                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource CodexToolbarButtonStyle}"
+                                            Click="RunHealthChecksButton_Click"
+                                            ToolTipService.ToolTip="运行 Codex 健康检查">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE9D9;"
+                                                      FontFamily="Segoe Fluent Icons"
+                                                      FontSize="13" />
+                                            <TextBlock Text="检测" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <ItemsControl Grid.Row="1"
+                                              ItemsSource="{Binding HealthChecks}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Padding="0,7"
+                                                  ColumnDefinitions="Auto,*,Auto"
+                                                  ColumnSpacing="9">
+                                                <FontIcon Glyph="{Binding Glyph}"
+                                                          FontFamily="Segoe Fluent Icons"
+                                                          FontSize="13"
+                                                          Foreground="{Binding StatusBrush}"
+                                                          VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Text="{Binding Name}"
+                                                               FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding Detail}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2"
+                                                           Text="{Binding StatusText}"
+                                                           Foreground="{Binding StatusBrush}"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CodexCardStyle}">
+                            <Grid RowDefinitions="Auto,Auto"
+                                  RowSpacing="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="模型与路由"
+                                                   Style="{StaticResource SectionHeaderTextBlockStyle}" />
+                                        <TextBlock Text="{Binding RouteSummary}"
+                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource CodexIconButtonStyle}"
+                                            Click="CopyRouteSummaryButton_Click"
+                                            ToolTipService.ToolTip="复制当前模型路由摘要">
+                                        <FontIcon Glyph="&#xE8C8;"
+                                                  FontFamily="Segoe Fluent Icons"
+                                                  FontSize="13" />
+                                    </Button>
+                                </Grid>
+                                <ItemsControl Grid.Row="1"
+                                              ItemsSource="{Binding ModelRoutes}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Padding="0,7"
+                                                  ColumnDefinitions="*,Auto,*"
+                                                  ColumnSpacing="8">
+                                                <StackPanel Spacing="2">
+                                                    <TextBlock Text="{Binding VirtualModel}"
+                                                               FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding RouteMode}"
+                                                               Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                </StackPanel>
+                                                <FontIcon Grid.Column="1"
+                                                          Glyph="&#xE72A;"
+                                                          FontFamily="Segoe Fluent Icons"
+                                                          FontSize="12"
+                                                          Foreground="{Binding AccentBrush}"
+                                                          VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="2" Spacing="2">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <TextBlock Text="{Binding UpstreamModel}"
+                                                                   FontWeight="SemiBold"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <Border Padding="6,2"
+                                                                CornerRadius="9"
+                                                                Background="{Binding DefaultBackgroundBrush}"
+                                                                Visibility="{Binding DefaultVisibility}">
+                                                            <TextBlock Text="默认"
+                                                                       FontSize="10"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{Binding AccentBrush}" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding PriceText}"
+                                                               Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource CodexCardStyle}">
+                            <Grid RowDefinitions="Auto,Auto"
+                                  RowSpacing="10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="最近日志"
+                                                   Style="{StaticResource SectionHeaderTextBlockStyle}" />
+                                        <TextBlock Text="记录本页刷新、节点切换、配置复制和健康检查动作。"
+                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource CodexIconButtonStyle}"
+                                            Click="ClearLogsButton_Click"
+                                            ToolTipService.ToolTip="清空当前日志列表">
+                                        <FontIcon Glyph="&#xE894;"
+                                                  FontFamily="Segoe Fluent Icons"
+                                                  FontSize="13" />
+                                    </Button>
+                                </Grid>
+                                <ItemsControl Grid.Row="1"
+                                              ItemsSource="{Binding RecentLogs}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Padding="0,7"
+                                                  ColumnDefinitions="Auto,*,Auto"
+                                                  ColumnSpacing="9">
+                                                <Border Width="28"
+                                                        Height="28"
+                                                        CornerRadius="6"
+                                                        Background="{Binding BackgroundBrush}">
+                                                    <FontIcon Glyph="{Binding Glyph}"
+                                                              FontFamily="Segoe Fluent Icons"
+                                                              FontSize="12"
+                                                              Foreground="{Binding AccentBrush}" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Text="{Binding Message}"
+                                                               FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Category}"
+                                                               Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2"
+                                                           Text="{Binding TimeText}"
+                                                           Style="{StaticResource SecondaryTextBlockStyle}"
+                                                           VerticalAlignment="Center" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Border>
+
+                        <Border Padding="10,8"
+                                CornerRadius="8"
+                                BorderThickness="1"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                            <TextBlock Text="{Binding StatusMessage}"
+                                       TextWrapping="Wrap"
+                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

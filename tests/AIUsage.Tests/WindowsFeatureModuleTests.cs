@@ -76,6 +76,33 @@ public sealed class WindowsFeatureModuleTests
         Assert.DoesNotContain(content.Metrics, metric => metric.Label == "usage-archive");
     }
 
+    [Fact]
+    public void InboxModuleUsesMessagesCopyInsteadOfOldInboxName()
+    {
+        var paths = TestPaths();
+        var content = FeatureSectionModuleRegistry
+            .Resolve(AppSectionId.Inbox)
+            .Create(
+                StatusWithChecks(
+                    AppSectionId.Inbox,
+                    new[]
+                    {
+                        new WindowsPathCheck("AIUsage 设置目录", paths.SettingsDirectory, Exists: true, IsDirectory: true, IsRequired: false),
+                        new WindowsPathCheck("账号资料目录", paths.ProfilesDirectory, Exists: true, IsDirectory: true, IsRequired: false),
+                        new WindowsPathCheck("日志目录", paths.LogsDirectory, Exists: true, IsDirectory: true, IsRequired: false)
+                    },
+                    new[]
+                    {
+                        new WindowsFeatureAction("复制诊断", "复制当前功能区路径和状态。", WindowsFeatureActionKind.CopyDiagnostics)
+                    }),
+                paths);
+
+        var userFacingCopy = Flatten(content);
+
+        Assert.Contains("消息", userFacingCopy);
+        Assert.DoesNotContain("收件箱", userFacingCopy);
+    }
+
     private static WindowsFeatureStatus EmptyStatus(AppSectionId section) =>
         new(
             section,

@@ -59,6 +59,19 @@ public sealed partial class MainWindow : Window
 
         foreach (var item in ViewModel.NavigationItems)
         {
+            if (item.Section == AppSectionId.Codex)
+            {
+                ShellNavigationView.MenuItems.Add(new NavigationViewItemHeader
+                {
+                    Content = "代理"
+                });
+            }
+
+            if (item.Section == AppSectionId.Inbox)
+            {
+                ShellNavigationView.MenuItems.Add(new NavigationViewItemSeparator());
+            }
+
             ShellNavigationView.MenuItems.Add(CreateNavigationViewItem(item));
         }
     }
@@ -107,8 +120,17 @@ public sealed partial class MainWindow : Window
         ContentFrame.Navigate(section switch
         {
             AppSectionId.Dashboard => typeof(DashboardPage),
+            AppSectionId.Subscriptions => typeof(SubscriptionsPage),
+            AppSectionId.CpaGateway => typeof(CpaGatewayPage),
+            AppSectionId.ApiProviders => typeof(ApiProvidersPage),
+            AppSectionId.Claude => typeof(ClaudeHubPage),
+            AppSectionId.Codex => typeof(CodexProxyPage),
+            AppSectionId.OpenCode => typeof(OpenCodeProxyPage),
+            AppSectionId.UsageStats => typeof(UsageStatsPage),
+            AppSectionId.CallAnalytics => typeof(CallAnalyticsPage),
+            AppSectionId.Inbox => typeof(InboxPage),
             AppSectionId.Settings => typeof(SettingsPage),
-            _ => typeof(FeaturePage)
+            _ => typeof(DashboardPage)
         }, section);
     }
 

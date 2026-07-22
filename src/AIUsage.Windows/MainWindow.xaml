@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <NavigationView x:Name="ShellNavigationView"
+                    RequestedTheme="Dark"
                     PaneTitle="AIUsage"
                     PaneDisplayMode="Left"
                     IsPaneOpen="True"
@@ -10,8 +11,13 @@
                     IsBackButtonVisible="Collapsed"
                     CompactPaneLength="48"
                     OpenPaneLength="220"
+                    Background="{StaticResource AIUsageWindowBackgroundBrush}"
                     SelectionChanged="ShellNavigationView_SelectionChanged">
+        <NavigationView.Resources>
+            <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FF131716" />
+            <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FF131716" />
+        </NavigationView.Resources>
         <Frame x:Name="ContentFrame"
-               Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
+               Background="{StaticResource AIUsageWindowBackgroundBrush}" />
     </NavigationView>
 </Window>

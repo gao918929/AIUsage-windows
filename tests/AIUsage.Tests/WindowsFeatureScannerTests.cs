@@ -19,8 +19,13 @@ public sealed class WindowsFeatureScannerTests
 
         var scanner = new WindowsFeatureScanner(paths);
 
-        Assert.Equal("总览", scanner.Scan(AppSectionId.Dashboard).Title);
-        Assert.Equal("Claude 管理", scanner.Scan(AppSectionId.Claude).Title);
+        Assert.Equal("仪表盘", scanner.Scan(AppSectionId.Dashboard).Title);
+        Assert.Equal("CPA 网关", scanner.Scan(AppSectionId.CpaGateway).Title);
+        Assert.Equal("API 提供商", scanner.Scan(AppSectionId.ApiProviders).Title);
+        Assert.Equal("Claude", scanner.Scan(AppSectionId.Claude).Title);
+        Assert.Equal("Codex", scanner.Scan(AppSectionId.Codex).Title);
+        Assert.Equal("OpenCode", scanner.Scan(AppSectionId.OpenCode).Title);
+        Assert.Equal("消息", scanner.Scan(AppSectionId.Inbox).Title);
         Assert.Equal("设置", scanner.Scan(AppSectionId.Settings).Title);
     }
 

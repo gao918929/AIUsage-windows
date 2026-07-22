@@ -1,0 +1,558 @@
+<Page
+    x:Class="AIUsage.Windows.Views.SubscriptionsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Page.Resources>
+        <Style x:Key="ToolbarButtonStyle" TargetType="Button">
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="10,6" />
+        </Style>
+
+        <Style x:Key="QuietIconButtonStyle" TargetType="Button">
+            <Setter Property="MinWidth" Value="32" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="8,6" />
+        </Style>
+
+        <Style x:Key="AccountGridViewItemStyle" TargetType="GridViewItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,12,12" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+    </Page.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1"
+                Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <StackPanel Padding="18,16,18,12"
+                        Spacing="10">
+                <Grid RowDefinitions="Auto,Auto"
+                      RowSpacing="8">
+                    <TextBox x:Name="SearchBox"
+                             Height="34"
+                             PlaceholderText="搜索账号..."
+                             TextChanged="SearchBox_TextChanged" />
+
+                    <StackPanel Grid.Row="1"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center">
+                        <Button Style="{StaticResource ToolbarButtonStyle}"
+                                Click="PageBatchButton_Click"
+                                ToolTipService.ToolTip="按当前筛选跨应用选择账号">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE762;"
+                                          FontFamily="Segoe Fluent Icons"
+                                          FontSize="13" />
+                                <TextBlock Text="{Binding PageBatchButtonText}" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource ToolbarButtonStyle}"
+                                Click="ManageSourcesButton_Click"
+                                ToolTipService.ToolTip="查看参与订阅监控的本机来源">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE9D2;"
+                                          FontFamily="Segoe Fluent Icons"
+                                          FontSize="13" />
+                                <TextBlock Text="管理来源" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource ToolbarButtonStyle}"
+                                Click="HiddenAccountsButton_Click"
+                                ToolTipService.ToolTip="切换已隐藏账号显示">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xED1A;"
+                                          FontFamily="Segoe Fluent Icons"
+                                          FontSize="13" />
+                                <TextBlock Text="{Binding HiddenAccountsButtonText}" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource ToolbarButtonStyle}"
+                                Click="AddAppButton_Click"
+                                ToolTipService.ToolTip="添加新的订阅应用来源">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE710;"
+                                          FontFamily="Segoe Fluent Icons"
+                                          FontSize="13" />
+                                <TextBlock Text="添加应用" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding SourceFilters}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Padding="0"
+                                            BorderThickness="0"
+                                            Background="Transparent"
+                                            Tag="{Binding Id}"
+                                            Click="SourceFilterButton_Click">
+                                        <Border Padding="10,5"
+                                                CornerRadius="16"
+                                                Background="{Binding BackgroundBrush}"
+                                                BorderBrush="{Binding BorderBrush}"
+                                                BorderThickness="1">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="{Binding Label}"
+                                                           Foreground="{Binding ForegroundBrush}"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding CountText}"
+                                                           Foreground="{Binding ForegroundBrush}"
+                                                           FontSize="12" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <ItemsControl Grid.Column="1"
+                                  HorizontalAlignment="Right"
+                                  ItemsSource="{Binding SummaryChips}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="9,5"
+                                        CornerRadius="14"
+                                        Background="{Binding BackgroundBrush}"
+                                        BorderBrush="{Binding BorderBrush}"
+                                        BorderThickness="1">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <FontIcon Glyph="{Binding IconGlyph}"
+                                                  FontFamily="Segoe Fluent Icons"
+                                                  FontSize="11"
+                                                  Foreground="{Binding AccentBrush}" />
+                                        <TextBlock Text="{Binding Value}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Label}"
+                                                   FontSize="12"
+                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+
+                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding StatusFilters}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Padding="0"
+                                        BorderThickness="0"
+                                        Background="Transparent"
+                                        Tag="{Binding Id}"
+                                        Click="StatusFilterButton_Click">
+                                    <Border Padding="10,5"
+                                            CornerRadius="16"
+                                            Background="{Binding BackgroundBrush}"
+                                            BorderBrush="{Binding BorderBrush}"
+                                            BorderThickness="1">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Ellipse Width="7"
+                                                     Height="7"
+                                                     Fill="{Binding AccentBrush}" />
+                                            <TextBlock Text="{Binding Label}"
+                                                       Foreground="{Binding ForegroundBrush}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding CountText}"
+                                                       Foreground="{Binding ForegroundBrush}"
+                                                       FontSize="12" />
+                                        </StackPanel>
+                                    </Border>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="1180"
+                        HorizontalAlignment="Left"
+                        Padding="18"
+                        Spacing="16">
+                <Border Padding="10,8"
+                        CornerRadius="6"
+                        BorderThickness="1"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                    <TextBlock Text="{Binding StatusMessage}"
+                               Style="{StaticResource SecondaryTextBlockStyle}" />
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding VisibleGroups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Spacing="10" Margin="0,0,0,12">
+                                <Grid RowDefinitions="Auto,Auto"
+                                      RowSpacing="8">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="9"
+                                                VerticalAlignment="Center">
+                                        <Border Width="26"
+                                                Height="26"
+                                                CornerRadius="13"
+                                                Background="{Binding AccentSoftBrush}"
+                                                BorderBrush="{Binding AccentBorderBrush}"
+                                                BorderThickness="1">
+                                            <TextBlock Text="{Binding ProviderInitials}"
+                                                       Foreground="{Binding AccentBrush}"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="11"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock Text="{Binding ProviderName}"
+                                                   FontWeight="SemiBold"
+                                                   FontSize="16" />
+                                        <Border Padding="7,3"
+                                                CornerRadius="10"
+                                                Background="{ThemeResource SystemFillColorNeutralBackgroundBrush}">
+                                            <TextBlock Text="{Binding AccountCountText}"
+                                                       FontSize="12"
+                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="1"
+                                                Orientation="Horizontal"
+                                                HorizontalAlignment="Left"
+                                                Spacing="8">
+                                        <Button Tag="{Binding ProviderId}"
+                                                Click="RefreshProviderButton_Click"
+                                                ToolTipService.ToolTip="重新检查此应用的本机来源">
+                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                <FontIcon Glyph="&#xE72C;"
+                                                          FontFamily="Segoe Fluent Icons"
+                                                          FontSize="12" />
+                                                <TextBlock Text="刷新" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Tag="{Binding ProviderId}"
+                                                Click="AddProviderAccountButton_Click"
+                                                ToolTipService.ToolTip="连接或导入此应用账号">
+                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                <FontIcon Glyph="&#xE710;"
+                                                          FontFamily="Segoe Fluent Icons"
+                                                          FontSize="12" />
+                                                <TextBlock Text="连接账号" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+
+                                <GridView ItemsSource="{Binding Accounts}"
+                                          SelectionMode="None"
+                                          IsItemClickEnabled="False"
+                                          ItemContainerStyle="{StaticResource AccountGridViewItemStyle}">
+                                    <GridView.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <ItemsWrapGrid Orientation="Horizontal"
+                                                           ItemWidth="336"
+                                                           ItemHeight="286" />
+                                        </ItemsPanelTemplate>
+                                    </GridView.ItemsPanel>
+                                    <GridView.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="12"
+                                                    CornerRadius="8"
+                                                    BorderThickness="1"
+                                                    BorderBrush="{Binding CardBorderBrush}"
+                                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                                <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="8">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                        <Border Width="34"
+                                                                Height="34"
+                                                                CornerRadius="17"
+                                                                Background="{Binding AccentBrush}">
+                                                            <TextBlock Text="{Binding ProviderInitials}"
+                                                                       Foreground="White"
+                                                                       FontWeight="SemiBold"
+                                                                       FontSize="12"
+                                                                       HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center" />
+                                                        </Border>
+
+                                                        <StackPanel Grid.Column="1" Spacing="2">
+                                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                <TextBlock Text="{Binding AccountName}"
+                                                                           FontWeight="SemiBold"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                                <Ellipse Width="7"
+                                                                         Height="7"
+                                                                         VerticalAlignment="Center"
+                                                                         Fill="{Binding OnlineBrush}" />
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding AccountIdentity}"
+                                                                       FontSize="12"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                        </StackPanel>
+
+                                                        <StackPanel Grid.Column="2"
+                                                                    Orientation="Horizontal"
+                                                                    Spacing="5"
+                                                                    VerticalAlignment="Top">
+                                                            <CheckBox Visibility="{Binding BatchVisibility}"
+                                                                      IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                                      Click="AccountSelectionCheckBox_Click"
+                                                                      ToolTipService.ToolTip="加入整页批量操作" />
+                                                            <Border Padding="7,3"
+                                                                    CornerRadius="10"
+                                                                    Visibility="{Binding MembershipVisibility}"
+                                                                    Background="{Binding MembershipBackgroundBrush}"
+                                                                    BorderBrush="{Binding MembershipBorderBrush}"
+                                                                    BorderThickness="1">
+                                                                <TextBlock Text="{Binding Membership}"
+                                                                           FontSize="11"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{Binding MembershipForegroundBrush}" />
+                                                            </Border>
+                                                            <Border Padding="7,3"
+                                                                    CornerRadius="10"
+                                                                    Visibility="{Binding StatusBadgeVisibility}"
+                                                                    Background="{Binding StatusBackgroundBrush}"
+                                                                    BorderBrush="{Binding StatusBorderBrush}"
+                                                                    BorderThickness="1">
+                                                                <TextBlock Text="{Binding StatusText}"
+                                                                           FontSize="11"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{Binding StatusForegroundBrush}" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                    </Grid>
+
+                                                    <StackPanel Grid.Row="1" Spacing="1">
+                                                        <TextBlock Text="{Binding RemainingHeadline}"
+                                                                   FontSize="28"
+                                                                   FontWeight="SemiBold"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding RemainingSubtitle}"
+                                                                   FontSize="12"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                    </StackPanel>
+
+                                                    <Grid Grid.Row="2">
+                                                        <StackPanel Spacing="6"
+                                                                    Visibility="{Binding SingleQuotaVisibility}">
+                                                            <Grid ColumnDefinitions="*,Auto">
+                                                                <TextBlock Text="剩余"
+                                                                           FontSize="12"
+                                                                           FontWeight="SemiBold"
+                                                                           Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                                <TextBlock Grid.Column="1"
+                                                                           Text="{Binding RemainingPercentText}"
+                                                                           FontSize="12"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{Binding MeterBrush}" />
+                                                            </Grid>
+                                                            <ProgressBar Minimum="0"
+                                                                         Maximum="100"
+                                                                         Height="8"
+                                                                         Value="{Binding DisplayRemainingPercent}"
+                                                                         Foreground="{Binding MeterBrush}" />
+                                                        </StackPanel>
+
+                                                        <ItemsControl ItemsSource="{Binding Windows}"
+                                                                      Visibility="{Binding MultiWindowVisibility}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <StackPanel Spacing="4" Margin="0,0,0,7">
+                                                                        <Grid ColumnDefinitions="*,Auto">
+                                                                            <TextBlock Text="{Binding Label}"
+                                                                                       FontSize="12"
+                                                                                       FontWeight="SemiBold"
+                                                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                                            <TextBlock Grid.Column="1"
+                                                                                       Text="{Binding PercentText}"
+                                                                                       FontSize="12"
+                                                                                       FontWeight="SemiBold"
+                                                                                       Foreground="{Binding MeterBrush}" />
+                                                                        </Grid>
+                                                                        <ProgressBar Minimum="0"
+                                                                                     Maximum="100"
+                                                                                     Height="7"
+                                                                                     Value="{Binding DisplayPercent}"
+                                                                                     Foreground="{Binding MeterBrush}" />
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </Grid>
+
+                                                    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                                            <FontIcon Glyph="&#xE77B;"
+                                                                      FontFamily="Segoe Fluent Icons"
+                                                                      FontSize="11"
+                                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                            <TextBlock Text="{Binding FooterAccountLabel}"
+                                                                       FontSize="12"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding LastRefreshText}"
+                                                                   FontSize="12"
+                                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                                                    </Grid>
+
+                                                    <StackPanel Grid.Row="4"
+                                                                Orientation="Horizontal"
+                                                                Spacing="6">
+                                                        <Button Style="{StaticResource QuietIconButtonStyle}"
+                                                                Tag="activate"
+                                                                Click="AccountActionButton_Click"
+                                                                ToolTipService.ToolTip="切换为当前 CLI 账号">
+                                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                                <FontIcon Glyph="&#xE945;"
+                                                                          FontFamily="Segoe Fluent Icons"
+                                                                          FontSize="12" />
+                                                                <TextBlock Text="{Binding ActivateButtonText}" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <Button Style="{StaticResource QuietIconButtonStyle}"
+                                                                Tag="details"
+                                                                Click="AccountActionButton_Click"
+                                                                ToolTipService.ToolTip="查看账号额度详情">
+                                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                                <FontIcon Glyph="&#xE8A5;"
+                                                                          FontFamily="Segoe Fluent Icons"
+                                                                          FontSize="12" />
+                                                                <TextBlock Text="详情" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <Button Style="{StaticResource QuietIconButtonStyle}"
+                                                                Tag="sync"
+                                                                Click="AccountActionButton_Click"
+                                                                ToolTipService.ToolTip="刷新并同步此账号">
+                                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                                <FontIcon Glyph="&#xE72C;"
+                                                                          FontFamily="Segoe Fluent Icons"
+                                                                          FontSize="12" />
+                                                                <TextBlock Text="同步" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <Button Style="{StaticResource QuietIconButtonStyle}"
+                                                                Tag="openSource"
+                                                                Click="AccountActionButton_Click"
+                                                                ToolTipService.ToolTip="打开本机来源位置">
+                                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                                <FontIcon Glyph="&#xE8A7;"
+                                                                          FontFamily="Segoe Fluent Icons"
+                                                                          FontSize="12" />
+                                                                <TextBlock Text="来源" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <Button Style="{StaticResource QuietIconButtonStyle}"
+                                                                Tag="hide"
+                                                                Click="AccountActionButton_Click"
+                                                                ToolTipService.ToolTip="隐藏或恢复此账号">
+                                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                                <FontIcon Glyph="&#xED1A;"
+                                                                          FontFamily="Segoe Fluent Icons"
+                                                                          FontSize="12" />
+                                                                <TextBlock Text="{Binding HideButtonText}" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </GridView.ItemTemplate>
+                                </GridView>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2"
+                Padding="18,10"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                Visibility="{Binding PageBatchBarVisibility}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Text="{Binding SelectedBatchSummaryText}"
+                           VerticalAlignment="Center"
+                           Style="{StaticResource SecondaryTextBlockStyle}" />
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                    <Button Click="BatchSelectVisibleButton_Click"
+                            Style="{StaticResource ToolbarButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon Glyph="&#xE762;"
+                                      FontFamily="Segoe Fluent Icons"
+                                      FontSize="12" />
+                            <TextBlock Text="全选当前筛选" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="BatchSyncSelectedButton_Click"
+                            Style="{StaticResource ToolbarButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon Glyph="&#xE72C;"
+                                      FontFamily="Segoe Fluent Icons"
+                                      FontSize="12" />
+                            <TextBlock Text="同步选中" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="BatchHideSelectedButton_Click"
+                            Style="{StaticResource ToolbarButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon Glyph="&#xED1A;"
+                                      FontFamily="Segoe Fluent Icons"
+                                      FontSize="12" />
+                            <TextBlock Text="隐藏选中" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="BatchRestoreSelectedButton_Click"
+                            Style="{StaticResource ToolbarButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon Glyph="&#xE8FB;"
+                                      FontFamily="Segoe Fluent Icons"
+                                      FontSize="12" />
+                            <TextBlock Text="恢复选中" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

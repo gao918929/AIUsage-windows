@@ -45,7 +45,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         return section switch
         {
-            AppSectionId.Claude or AppSectionId.Codex or AppSectionId.OpenCode => "代理管理",
+            AppSectionId.Claude or AppSectionId.Codex or AppSectionId.OpenCode => "代理",
             _ => null
         };
     }

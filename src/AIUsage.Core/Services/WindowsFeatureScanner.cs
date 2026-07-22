@@ -39,16 +39,16 @@ public sealed class WindowsFeatureScanner
     public static string TitleFor(AppSectionId section) =>
         section switch
         {
-            AppSectionId.Dashboard => "总览",
+            AppSectionId.Dashboard => "仪表盘",
             AppSectionId.Subscriptions => "订阅账号",
             AppSectionId.CpaGateway => "CPA 网关",
             AppSectionId.ApiProviders => "API 提供商",
-            AppSectionId.Claude => "Claude 管理",
-            AppSectionId.Codex => "Codex 管理",
-            AppSectionId.OpenCode => "OpenCode 管理",
+            AppSectionId.Claude => "Claude",
+            AppSectionId.Codex => "Codex",
+            AppSectionId.OpenCode => "OpenCode",
             AppSectionId.UsageStats => "用量统计",
             AppSectionId.CallAnalytics => "调用分析",
-            AppSectionId.Inbox => "收件箱",
+            AppSectionId.Inbox => "消息",
             AppSectionId.Settings => "设置",
             _ => section.ToString()
         };

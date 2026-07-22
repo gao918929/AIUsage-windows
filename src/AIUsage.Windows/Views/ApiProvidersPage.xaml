@@ -1,0 +1,311 @@
+<Page
+    x:Class="AIUsage.Windows.Views.ApiProvidersPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Page.Resources>
+        <Style x:Key="ToolbarButtonStyle" TargetType="Button">
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="10,6" />
+        </Style>
+
+        <Style x:Key="CircleIconButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinWidth" Value="32" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="16" />
+        </Style>
+    </Page.Resources>
+
+    <Grid RowDefinitions="Auto,*">
+        <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1"
+                Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <StackPanel Padding="18,16,18,12"
+                        Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBox x:Name="SearchBox"
+                         Height="34"
+                         PlaceholderText="搜索 API 提供商..."
+                         TextChanged="SearchBox_TextChanged" />
+
+                <Button Grid.Column="1"
+                        Style="{StaticResource ToolbarButtonStyle}"
+                        Click="NewProviderButton_Click"
+                        ToolTipService.ToolTip="新增统一上游配置">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE710;"
+                                  FontFamily="Segoe Fluent Icons"
+                                  FontSize="13" />
+                        <TextBlock Text="新增 API 提供商" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding FilterChips}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="8" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Padding="0"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                Tag="{Binding Id}"
+                                Click="FilterButton_Click">
+                            <Border Padding="10,5"
+                                    CornerRadius="16"
+                                    Background="{Binding BackgroundBrush}"
+                                    BorderBrush="{Binding BorderBrush}"
+                                    BorderThickness="1">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="{Binding IconGlyph}"
+                                              FontFamily="Segoe Fluent Icons"
+                                              FontSize="11"
+                                              Foreground="{Binding AccentBrush}" />
+                                    <TextBlock Text="{Binding Value}"
+                                               Foreground="{Binding ForegroundBrush}"
+                                               FontSize="12"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Label}"
+                                               Foreground="{Binding ForegroundBrush}"
+                                               FontSize="12" />
+                                </StackPanel>
+                            </Border>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="980"
+                        Padding="18"
+                        Spacing="12">
+                <Border Padding="10,8"
+                        CornerRadius="6"
+                        BorderThickness="1"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                    <TextBlock Text="{Binding StatusMessage}"
+                               TextWrapping="Wrap"
+                               Style="{StaticResource SecondaryTextBlockStyle}" />
+                </Border>
+
+                <Border Padding="16"
+                        CornerRadius="8"
+                        BorderThickness="1"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Visibility="{Binding EmptyStateVisibility}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="本机未发现 API 提供商配置"
+                                   FontSize="16"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding EmptyStateDetail}"
+                                   TextWrapping="Wrap"
+                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+                        <Grid ColumnDefinitions="Auto,*"
+                              ColumnSpacing="8">
+                            <TextBlock Text="JSON 存储"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding StorePath}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       IsTextSelectionEnabled="True"
+                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                        </Grid>
+                        <Button HorizontalAlignment="Left"
+                                Style="{StaticResource ToolbarButtonStyle}"
+                                Click="NewProviderButton_Click"
+                                ToolTipService.ToolTip="创建并保存到本机 JSON store">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE710;"
+                                          FontFamily="Segoe Fluent Icons"
+                                          FontSize="13" />
+                                <TextBlock Text="新增 API 提供商" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding VisibleProviders}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="12"
+                                    Margin="0,0,0,8"
+                                    CornerRadius="8"
+                                    BorderThickness="1"
+                                    BorderBrush="{Binding CardBorderBrush}"
+                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <FontIcon Glyph="&#xE700;"
+                                              FontFamily="Segoe Fluent Icons"
+                                              FontSize="13"
+                                              Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                              Width="18"
+                                              Height="30"
+                                              VerticalAlignment="Top" />
+
+                                    <StackPanel Grid.Column="1" Spacing="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding DisplayName}"
+                                                       FontSize="14"
+                                                       FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <Border Padding="7,2"
+                                                    CornerRadius="10"
+                                                    Background="{Binding FormatBackgroundBrush}">
+                                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                                    <FontIcon Glyph="&#xE945;"
+                                                              FontFamily="Segoe Fluent Icons"
+                                                              FontSize="8"
+                                                              Foreground="{Binding FormatBrush}" />
+                                                    <TextBlock Text="{Binding FormatBadge}"
+                                                               FontSize="10"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{Binding FormatBrush}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                            <TextBlock Text="基础地址"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding BaseUrl}"
+                                                       FontSize="12"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       IsTextSelectionEnabled="True"
+                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                            <Button Grid.Column="2"
+                                                    Padding="6,2"
+                                                    Tag="copy-base"
+                                                    IsEnabled="{Binding HasBaseUrl}"
+                                                    Click="ProviderActionButton_Click"
+                                                    ToolTipService.ToolTip="{Binding CopyBaseToolTip}">
+                                                <FontIcon Glyph="&#xE8C8;"
+                                                          FontFamily="Segoe Fluent Icons"
+                                                          FontSize="11" />
+                                            </Button>
+                                        </Grid>
+
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Text="{Binding ModelCountText}"
+                                                       FontSize="12"
+                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                            <TextBlock Text="·"
+                                                       FontSize="12"
+                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                            <FontIcon Glyph="&#xE734;"
+                                                      FontFamily="Segoe Fluent Icons"
+                                                      FontSize="10"
+                                                      Foreground="{Binding DefaultModelBrush}" />
+                                            <TextBlock Text="{Binding DefaultModel}"
+                                                       FontSize="12"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                            <TextBlock Text="·"
+                                                       FontSize="12"
+                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                            <TextBlock Text="{Binding LastSyncText}"
+                                                       FontSize="12"
+                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Text="{Binding ApiKeyStatus}"
+                                                       FontSize="12"
+                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                            <TextBlock Text="·"
+                                                       FontSize="12"
+                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                            <TextBlock Text="{Binding PriceSummary}"
+                                                       FontSize="12"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                        </StackPanel>
+
+                                        <TextBlock Text="{Binding SourceDetail}"
+                                                   FontSize="12"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   IsTextSelectionEnabled="True"
+                                                   Style="{StaticResource SecondaryTextBlockStyle}" />
+
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="8">
+                                            <TextBlock Text="分发到"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       Style="{StaticResource SecondaryTextBlockStyle}" />
+                                            <ItemsControl ItemsSource="{Binding DistributionTargets}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal" Spacing="6" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox Content="{Binding DisplayName}"
+                                                                  IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                                  IsEnabled="{Binding IsEnabled}"
+                                                                  Click="TargetCheckBox_Click"
+                                                                  ToolTipService.ToolTip="{Binding ToolTip}"
+                                                                  FontSize="11" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2"
+                                                Orientation="Horizontal"
+                                                Spacing="6"
+                                                VerticalAlignment="Top">
+                                        <Button Style="{StaticResource CircleIconButtonStyle}"
+                                                Tag="sync"
+                                                IsEnabled="{Binding CanSync}"
+                                                Click="ProviderActionButton_Click"
+                                                ToolTipService.ToolTip="{Binding SyncToolTip}">
+                                            <FontIcon Glyph="{Binding SyncGlyph}"
+                                                      FontFamily="Segoe Fluent Icons"
+                                                      FontSize="13"
+                                                      Foreground="{Binding SyncGlyphBrush}" />
+                                        </Button>
+                                        <Button Style="{StaticResource CircleIconButtonStyle}"
+                                                Tag="edit"
+                                                Click="ProviderActionButton_Click"
+                                                ToolTipService.ToolTip="编辑配置">
+                                            <FontIcon Glyph="&#xE70F;"
+                                                      FontFamily="Segoe Fluent Icons"
+                                                      FontSize="13" />
+                                        </Button>
+                                        <Button Style="{StaticResource CircleIconButtonStyle}"
+                                                Tag="delete"
+                                                Click="ProviderActionButton_Click"
+                                                ToolTipService.ToolTip="删除配置">
+                                            <FontIcon Glyph="&#xE74D;"
+                                                      FontFamily="Segoe Fluent Icons"
+                                                      FontSize="13"
+                                                      Foreground="{Binding DeleteBrush}" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

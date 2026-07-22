@@ -25,7 +25,7 @@ internal sealed class InboxFeatureSectionModule : IFeatureSectionModule
                 new WindowsFeatureMetric("设置目录", StateTextFor(settingsDirectoryCheck), DescribeDirectoryMetric(settingsDirectoryCheck, paths.SettingsDirectory, "保存全局偏好、导入标记和配置迁移状态。")),
                 new WindowsFeatureMetric("账号资料目录", StateTextFor(profilesDirectoryCheck), DescribeDirectoryMetric(profilesDirectoryCheck, paths.ProfilesDirectory, "保存订阅账号资料、导入批次和资料切换记录。")),
                 new WindowsFeatureMetric("日志目录", StateTextFor(logsDirectoryCheck), DescribeDirectoryMetric(logsDirectoryCheck, paths.LogsDirectory, "保存运行时提醒、导入失败和迁移诊断日志。")),
-                new WindowsFeatureMetric("提醒来源", $"{detectedPaths}/{status.PathChecks.Count}", "已找到的设置、资料和日志来源数量，用于生成收件箱提醒。")
+                new WindowsFeatureMetric("提醒来源", $"{detectedPaths}/{status.PathChecks.Count}", "已找到的设置、资料和日志来源数量，用于生成消息提醒。")
             },
             new[]
             {
@@ -58,20 +58,20 @@ internal sealed class InboxFeatureSectionModule : IFeatureSectionModule
     {
         if (settingsDirectoryCheck?.Exists == true && profilesDirectoryCheck?.Exists == true && logsDirectoryCheck?.Exists == true)
         {
-            return "收件箱已找到设置目录、账号资料目录和日志目录，可集中查看导入提醒、配置迁移提醒和运行时提醒。";
+            return "消息已找到设置目录、账号资料目录和日志目录，可集中查看导入提醒、配置迁移提醒和运行时提醒。";
         }
 
         if (settingsDirectoryCheck?.Exists == true && profilesDirectoryCheck?.Exists == true)
         {
-            return "收件箱已找到设置目录和账号资料目录；建议继续确认日志目录，以便补齐运行时提醒和故障诊断来源。";
+            return "消息已找到设置目录和账号资料目录；建议继续确认日志目录，以便补齐运行时提醒和故障诊断来源。";
         }
 
         if (settingsDirectoryCheck?.Exists == true || profilesDirectoryCheck?.Exists == true || logsDirectoryCheck?.Exists == true)
         {
-            return "收件箱已找到部分提醒来源；补齐设置、账号资料和日志目录后，可更完整地追踪导入、迁移和运行时事件。";
+            return "消息已找到部分提醒来源；补齐设置、账号资料和日志目录后，可更完整地追踪导入、迁移和运行时事件。";
         }
 
-        return "收件箱尚未找到提醒来源；初始化 AIUsage Windows 或完成账号导入后，刷新即可检测设置目录、账号资料目录和日志目录。";
+        return "消息尚未找到提醒来源；初始化 AIUsage Windows 或完成账号导入后，刷新即可检测设置目录、账号资料目录和日志目录。";
     }
 
     private static string CreateInboxWorkflowDetail(
