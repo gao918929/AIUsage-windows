@@ -41,7 +41,9 @@ public sealed class JsonSettingsStore
             stream,
             JsonOptions,
             cancellationToken).ConfigureAwait(false)
-            ?? AppSettings.Default;
+            is { } settings
+                ? settings.Normalize()
+                : AppSettings.Default;
     }
 
     public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
@@ -54,7 +56,7 @@ public sealed class JsonSettingsStore
             Directory.CreateDirectory(directory);
         }
 
-        var json = JsonSerializer.Serialize(settings, JsonOptions)
+        var json = JsonSerializer.Serialize(settings.Normalize(), JsonOptions)
             .ReplaceLineEndings(Environment.NewLine);
 
         await File.WriteAllTextAsync(

@@ -21,6 +21,9 @@ public sealed class ProviderRegistry
         new("kiro", "Kiro", "Kiro app quota usage"),
         new("minimax", "MiniMax Token Plan", "MiniMax Token Plan subscription usage and rate limits"),
         new("opencode", "OpenCode", "Local OpenCode session ledger: tokens and models.dev-priced cost", ProviderKind.LocalCost),
+        new("api-openai-compatible", "OpenAI-compatible API", "Reusable API provider link for OpenAI-compatible upstreams", ProviderKind.Link),
+        new("api-anthropic", "Anthropic API", "Reusable API provider link for Anthropic Messages upstreams", ProviderKind.Link),
+        new("api-gemini", "Gemini API", "Reusable API provider link for Gemini-compatible upstreams", ProviderKind.Link),
         new("warp", "Warp", "Warp terminal AI request quota")
     };
 

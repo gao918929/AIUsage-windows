@@ -15,6 +15,14 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: x64
+            runtime_identifier: win-x64
+          - platform: arm64
+            runtime_identifier: win-arm64
 
     defaults:
       run:
@@ -35,5 +43,8 @@ jobs:
       - name: Test
         run: dotnet test tests/AIUsage.Tests/AIUsage.Tests.csproj --configuration Release --no-restore
 
-      - name: Build
-        run: dotnet build src/AIUsage.Windows/AIUsage.Windows.csproj --configuration Release --no-restore
+      - name: Restore Windows app (${{ matrix.platform }})
+        run: dotnet restore src/AIUsage.Windows/AIUsage.Windows.csproj -p:Platform=${{ matrix.platform }} -p:RuntimeIdentifier=${{ matrix.runtime_identifier }}
+
+      - name: Build (${{ matrix.platform }})
+        run: dotnet build src/AIUsage.Windows/AIUsage.Windows.csproj --configuration Release -p:Platform=${{ matrix.platform }} -p:RuntimeIdentifier=${{ matrix.runtime_identifier }} --no-restore

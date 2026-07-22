@@ -20,7 +20,12 @@ public class JsonSettingsStoreTests
         {
             Theme = "dark",
             Language = "zh",
-            AutoRefreshSeconds = 60
+            AutoRefreshSeconds = 60,
+            IsSidebarVisible = false,
+            Currency = "CNY",
+            AllowLanProxy = true,
+            NotificationsEnabled = false,
+            UpdateChecksEnabled = false
         };
 
         await store.SaveAsync(settings, CancellationToken.None);
@@ -30,5 +35,31 @@ public class JsonSettingsStoreTests
 
         Assert.Contains(Environment.NewLine + "  \"theme\": \"dark\"", raw);
         Assert.Equal(settings, loaded);
+    }
+
+    [Fact]
+    public async Task SettingsStoreNormalizesInvalidPersistedValues()
+    {
+        using var temp = new TemporaryDirectory();
+        var settingsPath = System.IO.Path.Combine(temp.Path, "settings.json");
+        var store = new JsonSettingsStore(settingsPath);
+
+        await File.WriteAllTextAsync(
+            settingsPath,
+            """
+            {
+              "theme": "neon",
+              "language": "",
+              "autoRefreshSeconds": 1,
+              "currency": ""
+            }
+            """);
+
+        var loaded = await store.LoadAsync(CancellationToken.None);
+
+        Assert.Equal(AppSettings.Default.Theme, loaded.Theme);
+        Assert.Equal(AppSettings.Default.Language, loaded.Language);
+        Assert.Equal(AppSettings.Default.AutoRefreshSeconds, loaded.AutoRefreshSeconds);
+        Assert.Equal(AppSettings.Default.Currency, loaded.Currency);
     }
 }

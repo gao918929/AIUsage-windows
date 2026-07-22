@@ -10,7 +10,9 @@ public static class RuntimeCommandBuilder
         string executablePath,
         ProxyTarget target,
         int port,
-        string upstreamBaseUrl)
+        string upstreamBaseUrl,
+        bool allowLan = false,
+        string? bindHost = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(upstreamBaseUrl);
@@ -23,15 +25,33 @@ public static class RuntimeCommandBuilder
                 "Port must be between 1 and 65535.");
         }
 
+        var effectiveBindHost = string.IsNullOrWhiteSpace(bindHost)
+            ? allowLan ? "0.0.0.0" : "127.0.0.1"
+            : bindHost.Trim();
+
+        if (!allowLan && !IsLoopbackHost(effectiveBindHost))
+        {
+            throw new ArgumentException(
+                "Non-loopback bindings require explicit LAN opt-in.",
+                nameof(bindHost));
+        }
+
         var environment = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["PROXY_TARGET"] = ToEnvironmentValue(target),
             ["PORT"] = port.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["UPSTREAM_BASE_URL"] = upstreamBaseUrl
+            ["UPSTREAM_BASE_URL"] = upstreamBaseUrl,
+            ["BIND_HOST"] = effectiveBindHost,
+            ["LAN_MODE"] = allowLan ? "opt-in" : "disabled"
         };
 
         return new RuntimeCommand(executablePath, environment);
     }
+
+    private static bool IsLoopbackHost(string host) =>
+        string.Equals(host, "127.0.0.1", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(host, "::1", StringComparison.OrdinalIgnoreCase);
 
     private static string ToEnvironmentValue(ProxyTarget target) =>
         target switch

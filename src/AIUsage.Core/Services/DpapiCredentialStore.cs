@@ -57,23 +57,24 @@ public sealed class DpapiCredentialStore
         foreach (var item in file.Credentials)
         {
             var protectedBytes = Convert.FromHexString(item.Payload);
-            var secret = ProtectedData.Unprotect(
+            var unprotectedBytes = ProtectedData.Unprotect(
                 protectedBytes,
                 OptionalEntropy,
                 DataProtectionScope.CurrentUser);
+            var payload = UnpackPayload(unprotectedBytes, item.Metadata);
 
             credentials.Add(
                 new StoredCredential(
                     item.Id,
                     item.ProviderId,
                     item.AccountLabel,
-                    secret)
+                    payload.Secret)
                 {
                     SecretKind = item.Kind,
                     DisplayName = item.DisplayName,
                     CreatedAt = item.CreatedAt,
                     LastUsedAt = item.LastUsedAt,
-                    Metadata = item.Metadata ?? new Dictionary<string, string>(StringComparer.Ordinal)
+                    Metadata = payload.Metadata
                 });
         }
 
@@ -91,8 +92,14 @@ public sealed class DpapiCredentialStore
         {
             ArgumentNullException.ThrowIfNull(credential);
 
+            var payloadBytes = JsonSerializer.SerializeToUtf8Bytes(
+                new ProtectedCredentialPayload(
+                    credential.Secret,
+                    new Dictionary<string, string>(credential.Metadata, StringComparer.Ordinal)),
+                JsonOptions);
+
             var protectedBytes = ProtectedData.Protect(
-                credential.Secret,
+                payloadBytes,
                 OptionalEntropy,
                 DataProtectionScope.CurrentUser);
 
@@ -105,7 +112,7 @@ public sealed class DpapiCredentialStore
                     credential.DisplayName,
                     credential.CreatedAt,
                     credential.LastUsedAt,
-                    new Dictionary<string, string>(credential.Metadata, StringComparer.Ordinal),
+                    null,
                     Convert.ToHexString(protectedBytes)));
         }
 
@@ -124,7 +131,44 @@ public sealed class DpapiCredentialStore
             cancellationToken).ConfigureAwait(false);
     }
 
+    private static ProtectedCredentialPayload UnpackPayload(
+        byte[] unprotectedBytes,
+        Dictionary<string, string>? legacyMetadata)
+    {
+        try
+        {
+            var payload = JsonSerializer.Deserialize<ProtectedCredentialPayload>(
+                unprotectedBytes,
+                JsonOptions);
+
+            if (payload?.Secret is not null)
+            {
+                return payload with
+                {
+                    Metadata = payload.Metadata ?? EmptyMetadata()
+                };
+            }
+        }
+        catch (JsonException)
+        {
+            // Older files stored only the raw secret in the protected payload.
+        }
+
+        return new ProtectedCredentialPayload(
+            unprotectedBytes,
+            legacyMetadata is null
+                ? EmptyMetadata()
+                : new Dictionary<string, string>(legacyMetadata, StringComparer.Ordinal));
+    }
+
+    private static Dictionary<string, string> EmptyMetadata() =>
+        new(StringComparer.Ordinal);
+
     private sealed record CredentialFile(List<ProtectedCredentialRecord> Credentials);
+
+    private sealed record ProtectedCredentialPayload(
+        byte[] Secret,
+        Dictionary<string, string> Metadata);
 
     private sealed record ProtectedCredentialRecord(
         string Id,

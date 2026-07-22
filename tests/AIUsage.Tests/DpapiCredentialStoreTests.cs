@@ -30,7 +30,8 @@ public class DpapiCredentialStoreTests
             LastUsedAt = new DateTimeOffset(2026, 7, 22, 9, 0, 0, TimeSpan.Zero),
             Metadata = new Dictionary<string, string>
             {
-                ["accountId"] = "acct-123"
+                ["accountId"] = "acct-123",
+                ["diagnosticNote"] = "contains-secret-metadata"
             }
         };
 
@@ -40,6 +41,7 @@ public class DpapiCredentialStoreTests
         var loaded = await store.LoadAsync(CancellationToken.None);
 
         Assert.DoesNotContain("secret", raw, StringComparison.Ordinal);
+        Assert.DoesNotContain("contains-secret-metadata", raw, StringComparison.Ordinal);
         Assert.Single(loaded);
 
         var restored = loaded[0];
@@ -51,6 +53,7 @@ public class DpapiCredentialStoreTests
         Assert.Equal(credential.CreatedAt, restored.CreatedAt);
         Assert.Equal(credential.LastUsedAt, restored.LastUsedAt);
         Assert.Equal(credential.Metadata["accountId"], restored.Metadata["accountId"]);
+        Assert.Equal(credential.Metadata["diagnosticNote"], restored.Metadata["diagnosticNote"]);
         Assert.Equal("{\"token\":\"secret\"}", Encoding.UTF8.GetString(restored.Secret));
     }
 }

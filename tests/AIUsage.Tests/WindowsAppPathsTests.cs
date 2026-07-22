@@ -29,7 +29,18 @@ public class WindowsAppPathsTests
             System.IO.Path.Combine(localAppDataRoot.Path, "AIUsage.Tests", "logs"),
             paths.LogsDirectory);
         Assert.Equal(
+            System.IO.Path.Combine(localAppDataRoot.Path, "AIUsage.Tests", "profiles"),
+            paths.ProfilesDirectory);
+        Assert.Equal(
+            System.IO.Path.Combine(localAppDataRoot.Path, "AIUsage.Tests", "usage-archive"),
+            paths.UsageArchiveDirectory);
+        Assert.Equal(
             System.IO.Path.Combine(localAppDataRoot.Path, "AIUsage.Tests", "CLIProxyAPI"),
             paths.CliProxyApiDirectory);
+        Assert.EndsWith(System.IO.Path.Combine(".codex"), paths.CodexDirectory);
+        Assert.EndsWith(System.IO.Path.Combine(".claude"), paths.ClaudeDirectory);
+        Assert.Equal(
+            System.IO.Path.Combine(appDataRoot.Path, "opencode"),
+            paths.OpenCodeAppDataDirectory);
     }
 }

@@ -28,9 +28,27 @@ public sealed class ProviderRegistryTests
                 "kiro",
                 "minimax",
                 "opencode",
+                "api-openai-compatible",
+                "api-anthropic",
+                "api-gemini",
                 "warp"
             },
             ids);
+    }
+
+    [Fact]
+    public void DefaultRegistryIncludesApiProviderLinkNodes()
+    {
+        var registry = ProviderRegistry.CreateDefault();
+
+        var links = registry.Providers
+            .Where(provider => provider.Kind == ProviderKind.Link)
+            .Select(provider => provider.Id)
+            .ToArray();
+
+        Assert.Equal(
+            new[] { "api-openai-compatible", "api-anthropic", "api-gemini" },
+            links);
     }
 
     [Fact]
