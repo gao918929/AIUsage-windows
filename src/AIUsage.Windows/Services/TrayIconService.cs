@@ -31,11 +31,11 @@ public sealed class TrayIconService : IDisposable
             }
         };
 
-        notifyIcon.ContextMenuStrip.Items.Add("Show main window", null, (_, _) => RestoreRequested?.Invoke());
-        notifyIcon.ContextMenuStrip.Items.Add("Dashboard", null, (_, _) => DashboardRequested?.Invoke());
-        notifyIcon.ContextMenuStrip.Items.Add("Settings", null, (_, _) => SettingsRequested?.Invoke());
+        notifyIcon.ContextMenuStrip.Items.Add("显示主窗口", null, (_, _) => RestoreRequested?.Invoke());
+        notifyIcon.ContextMenuStrip.Items.Add("总览", null, (_, _) => DashboardRequested?.Invoke());
+        notifyIcon.ContextMenuStrip.Items.Add("设置", null, (_, _) => SettingsRequested?.Invoke());
         notifyIcon.ContextMenuStrip.Items.Add(new ToolStripSeparator());
-        notifyIcon.ContextMenuStrip.Items.Add("Quit", null, (_, _) => ExitRequested?.Invoke());
+        notifyIcon.ContextMenuStrip.Items.Add("退出", null, (_, _) => ExitRequested?.Invoke());
     }
 
     public void Show() => notifyIcon.Visible = true;

@@ -1,4 +1,5 @@
 using AIUsage.Core.Models;
+using AIUsage.Core.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AIUsage.Windows.ViewModels;
@@ -36,8 +37,17 @@ public sealed partial class ShellViewModel : ObservableObject
     private static List<NavigationItemViewModel> CreateNavigationItems()
     {
         return AppSection.DefaultNavigation
-            .Select(section => new NavigationItemViewModel(section.Id, section.Title, IconFor(section.Id), section.Group, section.IsHideable))
+            .Select(section => new NavigationItemViewModel(section.Id, WindowsFeatureScanner.TitleFor(section.Id), IconFor(section.Id), GroupFor(section.Id), section.IsHideable))
             .ToList();
+    }
+
+    private static string? GroupFor(AppSectionId section)
+    {
+        return section switch
+        {
+            AppSectionId.Claude or AppSectionId.Codex or AppSectionId.OpenCode => "代理管理",
+            _ => null
+        };
     }
 
     private static string IconFor(AppSectionId section)

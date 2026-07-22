@@ -107,7 +107,8 @@ public sealed partial class MainWindow : Window
         ContentFrame.Navigate(section switch
         {
             AppSectionId.Dashboard => typeof(DashboardPage),
-            _ => typeof(PlaceholderPage)
+            AppSectionId.Settings => typeof(SettingsPage),
+            _ => typeof(FeaturePage)
         }, section);
     }
 

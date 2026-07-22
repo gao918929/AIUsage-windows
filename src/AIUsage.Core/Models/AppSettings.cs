@@ -6,7 +6,7 @@ public sealed record AppSettings
 
     public string Theme { get; init; } = "system";
 
-    public string Language { get; init; } = "en";
+    public string Language { get; init; } = "zh-CN";
 
     public int AutoRefreshSeconds { get; init; } = 30;
 

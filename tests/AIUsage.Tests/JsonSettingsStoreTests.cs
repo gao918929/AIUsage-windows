@@ -62,4 +62,10 @@ public class JsonSettingsStoreTests
         Assert.Equal(AppSettings.Default.AutoRefreshSeconds, loaded.AutoRefreshSeconds);
         Assert.Equal(AppSettings.Default.Currency, loaded.Currency);
     }
+
+    [Fact]
+    public void DefaultSettingsUseChineseLanguage()
+    {
+        Assert.Equal("zh-CN", AppSettings.Default.Language);
+    }
 }

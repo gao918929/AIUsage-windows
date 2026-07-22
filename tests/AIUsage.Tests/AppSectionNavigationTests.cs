@@ -32,4 +32,13 @@ public sealed class AppSectionNavigationTests
 
         Assert.Equal(new[] { AppSectionId.Dashboard, AppSectionId.Settings }, pinned);
     }
+
+    [Fact]
+    public void DefaultNavigationTitlesAreChineseForWindowsShell()
+    {
+        foreach (var section in AppSection.DefaultNavigation)
+        {
+            Assert.Equal(WindowsFeatureScanner.TitleFor(section.Id), section.Title);
+        }
+    }
 }

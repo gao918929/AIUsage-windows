@@ -65,6 +65,7 @@ Package.StoreAssociation.xml
 *.dmg
 *.zip
 dist/
+artifacts/
 
 # === Code coverage ===
 *.profraw

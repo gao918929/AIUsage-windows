@@ -24,4 +24,14 @@
   <ItemGroup>
     <ProjectReference Include="..\AIUsage.Core\AIUsage.Core.csproj" />
   </ItemGroup>
+
+  <Target Name="CopyWinUIResourcesToPublishDirectory" AfterTargets="Publish" Condition="'$(PublishDir)' != ''">
+    <ItemGroup>
+      <WinUIResourceFiles Include="$(TargetDir)**\*.xbf;$(TargetDir)**\*.pri" />
+    </ItemGroup>
+
+    <Copy SourceFiles="@(WinUIResourceFiles)"
+          DestinationFiles="@(WinUIResourceFiles->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>

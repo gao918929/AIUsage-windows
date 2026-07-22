@@ -20,7 +20,7 @@ public sealed partial class DashboardPage : Page
 
     private void LoadDashboard()
     {
-        ViewModel.LoadSampleData();
+        ViewModel.Refresh();
         Bindings.Update();
     }
 }
