@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>preview</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+    <Version>0.1.0-windows</Version>
+    <Authors>AIUsage Contributors</Authors>
+    <Company>AIUsage</Company>
+    <RepositoryUrl>https://github.com/gao918929/AIUsage-windows</RepositoryUrl>
+  </PropertyGroup>
+</Project>

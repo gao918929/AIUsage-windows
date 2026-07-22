@@ -131,6 +131,10 @@ Download `.dmg` or `.zip` from the [Releases](https://github.com/sylearn/AIUsage
 
 Universal Binary — runs natively on both Apple Silicon and Intel Macs (macOS 14+).
 
+## Windows Port
+
+This fork also carries a native Windows 11 / WinUI 3 port foundation under `src/`. Build and CI notes live in [docs/WINDOWS_PORT.md](docs/WINDOWS_PORT.md). The macOS download and install flow above is unchanged.
+
 ## CPA Gateway
 
 CPA Gateway turns subscription accounts into one managed local API surface. Powered by the official [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) release. AIUsage downloads, verifies, starts, updates, and can roll back CLIProxyAPI independently, so a CPA update does not require a new AIUsage release.

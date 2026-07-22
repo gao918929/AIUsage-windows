@@ -1,0 +1,17 @@
+<Window
+    x:Class="AIUsage.Windows.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <NavigationView x:Name="ShellNavigationView"
+                    PaneTitle="AIUsage"
+                    PaneDisplayMode="Left"
+                    IsPaneOpen="True"
+                    IsSettingsVisible="False"
+                    IsBackButtonVisible="Collapsed"
+                    CompactPaneLength="48"
+                    OpenPaneLength="220"
+                    SelectionChanged="ShellNavigationView_SelectionChanged">
+        <Frame x:Name="ContentFrame"
+               Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
+    </NavigationView>
+</Window>

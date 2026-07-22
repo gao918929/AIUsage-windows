@@ -1,0 +1,39 @@
+name: Windows CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore AIUsage.Windows.sln
+
+      - name: Test
+        run: dotnet test tests/AIUsage.Tests/AIUsage.Tests.csproj --configuration Release --no-restore
+
+      - name: Build
+        run: dotnet build src/AIUsage.Windows/AIUsage.Windows.csproj --configuration Release --no-restore

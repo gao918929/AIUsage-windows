@@ -131,6 +131,10 @@
 
 Universal Binary —— Apple Silicon 与 Intel 芯片 Mac 均原生运行（macOS 14+）。
 
+## Windows 端
+
+这个 fork 还包含一套原生 Windows 11 / WinUI 3 移植基础，位于 `src/`。构建与 CI 说明见 [docs/WINDOWS_PORT.md](docs/WINDOWS_PORT.md)。上面的 macOS 下载和安装流程保持不变。
+
 ## CPA 网关
 
 CPA 网关把订阅账号汇聚成一套受管本地 API。由官方 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) 发布版提供网关能力。AIUsage 可以独立下载、校验、启动、更新和回滚 CLIProxyAPI，因此更新 CPA 不需要等待 AIUsage 发布新版本。

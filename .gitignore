@@ -28,6 +28,26 @@ build/
 Package.resolved
 Packages/
 
+# === .NET / Visual Studio / WinUI ===
+.vs/
+*.suo
+*.user
+*.userosscache
+*.rsuser
+*.sln.docstates
+bin/
+obj/
+TestResults/
+AppPackages/
+BundleArtifacts/
+*.appx
+*.appxbundle
+*.appinstaller
+*.msix
+*.msixbundle
+*.appxsym
+Package.StoreAssociation.xml
+
 # === VS Code / Cursor ===
 .vscode/
 .cursor/
