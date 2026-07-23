@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AIUsage.Core\AIUsage.Core.csproj" />
+    <ProjectReference Include="..\..\src\AIUsage.Windows\AIUsage.Windows.csproj" />
   </ItemGroup>
 
   <ItemGroup>

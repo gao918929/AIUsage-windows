@@ -1367,9 +1367,9 @@ public sealed partial class UsageStatsPage : Page, INotifyPropertyChanged
         public static SolidColorBrush Pink { get; } = Create(210, 85, 132);
         public static SolidColorBrush Red { get; } = Create(210, 62, 72);
         public static SolidColorBrush Gray { get; } = Create(116, 122, 132);
-        public static SolidColorBrush PrimaryText { get; } = Create(235, 239, 245);
-        public static SolidColorBrush NeutralBackground { get; } = Create(31, 35, 35, 0.92);
-        public static SolidColorBrush NeutralBorder { get; } = Create(73, 82, 82, 0.88);
+        public static SolidColorBrush PrimaryText { get; } = Create(31, 28, 26);
+        public static SolidColorBrush NeutralBackground { get; } = Create(254, 253, 251, 0.96);
+        public static SolidColorBrush NeutralBorder { get; } = Create(31, 28, 26, 0.12);
 
         public static IReadOnlyList<SolidColorBrush> Palette { get; } =
         [

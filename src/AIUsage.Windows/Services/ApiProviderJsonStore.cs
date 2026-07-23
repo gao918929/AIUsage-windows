@@ -116,6 +116,11 @@ public sealed class ApiProviderJsonStore
         ArgumentNullException.ThrowIfNull(providers);
 
         var normalized = Sort(providers.Select(Normalize)).ToList();
+        foreach (var provider in normalized.Where(provider => string.IsNullOrWhiteSpace(provider.ApiKey)))
+        {
+            provider.CredentialId = string.Empty;
+        }
+
         PersistCredentials(normalized);
 
         var directory = Path.GetDirectoryName(StorePath);
@@ -232,14 +237,9 @@ public sealed class ApiProviderJsonStore
         var withSecrets = providers
             .Where(provider => !string.IsNullOrWhiteSpace(provider.ApiKey))
             .ToArray();
-        if (withSecrets.Length == 0)
-        {
-            return;
-        }
 
         var credentials = credentialStore.LoadAsync().GetAwaiter().GetResult()
-            .Where(credential => !withSecrets.Any(provider =>
-                string.Equals(provider.CredentialId, credential.Id, StringComparison.Ordinal)))
+            .Where(credential => !string.Equals(credential.ProviderId, "api-provider", StringComparison.Ordinal))
             .ToList();
 
         foreach (var provider in withSecrets)

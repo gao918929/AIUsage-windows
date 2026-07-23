@@ -5,6 +5,7 @@ using AIUsage.Windows.Views;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace AIUsage.Windows;
 
@@ -83,15 +84,49 @@ public sealed partial class MainWindow : Window
             Content = item.Title,
             Tag = item.Section,
             DataContext = item,
-            Icon = new FontIcon
-            {
-                Glyph = item.IconGlyph,
-                FontFamily = new FontFamily("Segoe Fluent Icons")
-            }
+            Icon = CreateNavigationIcon(item)
         };
 
         ToolTipService.SetToolTip(navigationItem, item.ToolTip);
         return navigationItem;
+    }
+
+    private static IconElement CreateNavigationIcon(NavigationItemViewModel item)
+    {
+        if (item.IconAssetPath is { Length: > 0 } assetPath)
+        {
+            return new ImageIcon
+            {
+                Source = CreateProviderIconSource(assetPath),
+                Foreground = ResolveIconTintBrush(item.TintBrushKey)
+            };
+        }
+
+        return new FontIcon
+        {
+            Glyph = item.IconGlyph,
+            FontFamily = new FontFamily("Segoe Fluent Icons"),
+            Foreground = ResolveIconTintBrush(item.TintBrushKey)
+        };
+    }
+
+    private static Brush ResolveIconTintBrush(string tintBrushKey)
+    {
+        if (Application.Current.Resources.TryGetValue(tintBrushKey, out var resource) &&
+            resource is Brush brush)
+        {
+            return brush;
+        }
+
+        return new SolidColorBrush(Microsoft.UI.Colors.Gray);
+    }
+
+    private static ImageSource CreateProviderIconSource(string assetPath)
+    {
+        var uri = new Uri($"ms-appx:///Assets/ProviderIcons/{assetPath}");
+        return assetPath.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)
+            ? new SvgImageSource(uri)
+            : new BitmapImage(uri);
     }
 
     private void SelectNavigationItem(AppSectionId section)

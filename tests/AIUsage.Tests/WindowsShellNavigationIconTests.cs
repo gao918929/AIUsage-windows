@@ -40,11 +40,7 @@ public sealed class WindowsShellNavigationIconTests
         {
             ("AppSectionId.Dashboard", "\\uE9F9", "ReportDocument keeps the chart-and-document dashboard cue"),
             ("AppSectionId.Subscriptions", "\\uE716", "People keeps the multi-account cue"),
-            ("AppSectionId.CpaGateway", "\\uE968", "Network is closer to the CPA gateway brand entry than a page icon"),
             ("AppSectionId.ApiProviders", "\\uE7B8", "Package mirrors the shipping box provider catalog cue"),
-            ("AppSectionId.Codex", "\\uE943", "Code keeps Codex close to its brand role"),
-            ("AppSectionId.Claude", "\\uE753", "Cloud is the closest built-in Claude brand cue available in the shell"),
-            ("AppSectionId.OpenCode", "\\uEC7A", "DeveloperTools keeps OpenCode distinct from generic web/globe navigation"),
             ("AppSectionId.UsageStats", "\\uE9D2", "AreaChart mirrors usage charting"),
             ("AppSectionId.CallAnalytics", "\\uE950", "Component is closer to puzzlepiece.extension than diagnostics"),
             ("AppSectionId.Inbox", "\\uE7E7", "ActionCenterNotification mirrors bell.fill"),
@@ -53,6 +49,37 @@ public sealed class WindowsShellNavigationIconTests
         var missingWindowsGlyphs = expectedWindowsGlyphs
             .Where(item => !shellSource.Contains($"{item.Item1} => \"{item.Item2}\"", StringComparison.Ordinal))
             .Select(item => $"{item.Item1} should use {item.Item2}: {item.Item3}")
+            .ToArray();
+
+        var expectedProviderAssets = new[]
+        {
+            ("AppSectionId.CpaGateway", "cliproxyapi.svg"),
+            ("AppSectionId.Codex", "codex.png"),
+            ("AppSectionId.Claude", "claude.svg"),
+            ("AppSectionId.OpenCode", "opencode.svg")
+        };
+        var missingProviderAssets = expectedProviderAssets
+            .Where(item => !shellSource.Contains($"{item.Item1} => \"{item.Item2}\"", StringComparison.Ordinal))
+            .Select(item => $"{item.Item1} should use original provider asset {item.Item2}")
+            .ToArray();
+
+        var expectedTintBrushes = new[]
+        {
+            ("AppSectionId.Dashboard", "AIUsageNavBlueBrush"),
+            ("AppSectionId.Subscriptions", "AIUsageNavIndigoBrush"),
+            ("AppSectionId.CpaGateway", "AIUsageNavPurpleBrush"),
+            ("AppSectionId.ApiProviders", "AIUsageNavTealBrush"),
+            ("AppSectionId.Codex", "AIUsageNavPrimaryBrush"),
+            ("AppSectionId.Claude", "AIUsageNavPrimaryBrush"),
+            ("AppSectionId.OpenCode", "AIUsageNavPrimaryBrush"),
+            ("AppSectionId.UsageStats", "AIUsageNavGreenBrush"),
+            ("AppSectionId.CallAnalytics", "AIUsageNavPurpleBrush"),
+            ("AppSectionId.Inbox", "AIUsageNavOrangeBrush"),
+            ("AppSectionId.Settings", "AIUsageNavGrayBrush")
+        };
+        var missingTintBrushes = expectedTintBrushes
+            .Where(item => !shellSource.Contains($"{item.Item1} => \"{item.Item2}\"", StringComparison.Ordinal))
+            .Select(item => $"{item.Item1} should use original macOS sidebar tint {item.Item2}")
             .ToArray();
 
         var staleWindowsGlyphs = new[]
@@ -73,10 +100,67 @@ public sealed class WindowsShellNavigationIconTests
         var failures = missingMacReferences
             .Select(reference => $"macOS reference missing: {reference}")
             .Concat(missingWindowsGlyphs)
+            .Concat(missingProviderAssets)
+            .Concat(missingTintBrushes)
             .Concat(staleGlyphsStillUsed)
             .ToArray();
 
         Assert.True(failures.Length == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    [Fact]
+    public async Task ShellRendersProviderAssetsWithImageIcons()
+    {
+        var repoRoot = FindRepositoryRoot();
+        var mainWindowSource = await File.ReadAllTextAsync(Path.Combine(
+            repoRoot,
+            "src",
+            "AIUsage.Windows",
+            "MainWindow.xaml.cs"));
+        var navigationItemSource = await File.ReadAllTextAsync(Path.Combine(
+            repoRoot,
+            "src",
+            "AIUsage.Windows",
+            "ViewModels",
+            "NavigationItemViewModel.cs"));
+        var shellSource = await File.ReadAllTextAsync(Path.Combine(
+            repoRoot,
+            "src",
+            "AIUsage.Windows",
+            "ViewModels",
+            "ShellViewModel.cs"));
+        var projectSource = await File.ReadAllTextAsync(Path.Combine(
+            repoRoot,
+            "src",
+            "AIUsage.Windows",
+            "AIUsage.Windows.csproj"));
+
+        var expectedAssets = new[]
+        {
+            "cliproxyapi.svg",
+            "codex.png",
+            "claude.svg",
+            "opencode.svg"
+        };
+
+        Assert.Contains("IconAssetPath", navigationItemSource);
+        Assert.Contains("TintBrushKey", navigationItemSource);
+        Assert.Contains("ImageIcon", mainWindowSource);
+        Assert.Contains("SvgImageSource", mainWindowSource);
+        Assert.Contains("BitmapImage", mainWindowSource);
+        Assert.Contains("ms-appx:///Assets/ProviderIcons/", mainWindowSource);
+        Assert.Contains("ResolveIconTintBrush(item.TintBrushKey)", mainWindowSource);
+        Assert.Contains("Foreground = ResolveIconTintBrush(item.TintBrushKey)", mainWindowSource);
+        Assert.Contains("Assets\\ProviderIcons\\**\\*.*", projectSource);
+        Assert.Contains("CopyProviderIconAssetsToPublishDirectory", projectSource);
+
+        foreach (var asset in expectedAssets)
+        {
+            Assert.True(
+                File.Exists(Path.Combine(repoRoot, "src", "AIUsage.Windows", "Assets", "ProviderIcons", asset)),
+                $"Windows provider asset missing: {asset}");
+            Assert.Contains(asset, shellSource + "\n" + mainWindowSource + "\n" + projectSource);
+        }
     }
 
     private static string FindRepositoryRoot()

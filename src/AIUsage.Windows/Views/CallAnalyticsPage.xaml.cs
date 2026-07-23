@@ -1476,9 +1476,9 @@ public static class CallAnalyticsBrushes
     public static SolidColorBrush Green { get; } = Create(31, 166, 89);
     public static SolidColorBrush Orange { get; } = Create(221, 132, 34);
     public static SolidColorBrush Gray { get; } = Create(112, 118, 128);
-    public static SolidColorBrush PrimaryText { get; } = Create(235, 239, 245);
-    public static SolidColorBrush NeutralBackground { get; } = Create(31, 35, 35, 0.92);
-    public static SolidColorBrush NeutralBorder { get; } = Create(73, 82, 82, 0.86);
+    public static SolidColorBrush PrimaryText { get; } = Create(31, 28, 26);
+    public static SolidColorBrush NeutralBackground { get; } = Create(254, 253, 251, 0.96);
+    public static SolidColorBrush NeutralBorder { get; } = Create(31, 28, 26, 0.12);
     public static SolidColorBrush Transparent { get; } = Create(0, 0, 0, 0);
 
     public static SolidColorBrush WithOpacity(SolidColorBrush brush, double opacity)

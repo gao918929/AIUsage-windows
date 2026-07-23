@@ -20,6 +20,7 @@ public sealed partial class ApiProvidersPage : Page, INotifyPropertyChanged
     private readonly WindowsFeatureStatus apiProviderStatus;
     private readonly ProviderRegistry providerRegistry;
     private readonly ApiProviderJsonStore apiProviderStore;
+    private readonly ApiProviderDistributor apiProviderDistributor;
     private readonly List<ApiProviderCardModel> allProviders = new();
     private string selectedFilter = AllFilterId;
     private string searchText = string.Empty;
@@ -50,6 +51,7 @@ public sealed partial class ApiProvidersPage : Page, INotifyPropertyChanged
         apiProviderStatus = featureScanner.Scan(AppSectionId.ApiProviders);
         providerRegistry = ProviderRegistry.CreateDefault();
         apiProviderStore = new ApiProviderJsonStore(appPaths);
+        apiProviderDistributor = new ApiProviderDistributor(appPaths);
 
         InitializeComponent();
         DataContext = this;
@@ -74,25 +76,17 @@ public sealed partial class ApiProvidersPage : Page, INotifyPropertyChanged
 
     private async void NewProviderButton_Click(object sender, RoutedEventArgs e)
     {
-        var provider = apiProviderStore.Upsert(new ApiProviderRecord
+        var now = DateTimeOffset.Now;
+        var draft = new ApiProviderRecord
         {
             Id = CreateProviderId(),
-            Name = "未命名 API 提供商",
+            Name = string.Empty,
             ApiFormat = ApiProviderFormats.OpenAIChatCompletions,
-            CreatedAt = DateTimeOffset.Now,
-            UpdatedAt = DateTimeOffset.Now
-        });
+            CreatedAt = now,
+            UpdatedAt = now
+        };
 
-        selectedFilter = AllFilterId;
-        SearchBox.Text = string.Empty;
-        searchText = string.Empty;
-        ReloadProvidersFromStore($"已新增 {DisplayNameFor(provider)}，并保存到 {StorePath}。");
-
-        var card = allProviders.FirstOrDefault(item => string.Equals(item.Id, provider.Id, StringComparison.OrdinalIgnoreCase));
-        if (card is not null)
-        {
-            await ShowProviderEditorAsync(card);
-        }
+        await ShowProviderEditorAsync(draft, isNew: true);
     }
 
     private async void ProviderActionButton_Click(object sender, RoutedEventArgs e)
@@ -105,15 +99,15 @@ public sealed partial class ApiProvidersPage : Page, INotifyPropertyChanged
         switch (action)
         {
             case "sync":
-                provider.MarkDistributionPending();
-                apiProviderStore.Upsert(provider.ToRecord());
-                ApplyFilters($"尚未接入自动分发；已保存 {provider.DisplayName} 的分发目标：{provider.TargetSummary}。请在对应代理页复制本机配置。");
+                var syncResult = SyncProviderDistribution(provider);
+                ApplyFilters($"{provider.DisplayName}：{syncResult.Message}");
                 break;
             case "edit":
                 await ShowProviderEditorAsync(provider);
                 break;
             case "delete":
                 apiProviderStore.Delete(provider.Id);
+                apiProviderDistributor.HandleProviderDeletion(provider.Id);
                 ReloadProvidersFromStore($"已从 {StorePath} 删除 {provider.DisplayName}。");
                 break;
             case "copy-base":
@@ -137,13 +131,18 @@ public sealed partial class ApiProvidersPage : Page, INotifyPropertyChanged
         }
 
         provider.SetTargetSelection(target.TargetId, checkBox.IsChecked == true);
-        apiProviderStore.Upsert(provider.ToRecord());
-        ApplyFilters($"已更新 {provider.DisplayName} 的分发勾选：{provider.TargetSummary}。");
+        var syncResult = SyncProviderDistribution(provider);
+        ApplyFilters($"{provider.DisplayName}：{syncResult.Message}");
     }
 
     private async Task ShowProviderEditorAsync(ApiProviderCardModel provider)
     {
         var draft = provider.ToRecord();
+        await ShowProviderEditorAsync(draft, isNew: false);
+    }
+
+    private async Task ShowProviderEditorAsync(ApiProviderRecord draft, bool isNew)
+    {
         var nameBox = new TextBox
         {
             Header = "名称",
@@ -251,7 +250,7 @@ public sealed partial class ApiProvidersPage : Page, INotifyPropertyChanged
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "编辑 API 提供商",
+            Title = isNew ? "新建 API 提供商" : "编辑 API 提供商",
             PrimaryButtonText = "保存",
             SecondaryButtonText = "取消",
             DefaultButton = ContentDialogButton.Primary,
@@ -273,14 +272,34 @@ public sealed partial class ApiProvidersPage : Page, INotifyPropertyChanged
                 draft.ApiKey = apiKeyBox.Password.Trim();
                 draft.DefaultModel = defaultModelBox.Text.Trim();
                 draft.Models = ParseModels(modelBox.Text);
+                if (string.IsNullOrWhiteSpace(draft.BaseUrl) || draft.Models.Count == 0)
+                {
+                    args.Cancel = true;
+                    errorText.Text = "需要填写 Base URL，并至少添加一个模型。";
+                    errorText.Visibility = Visibility.Visible;
+                    return;
+                }
+
                 draft.DistributionTargets = targetChecks
                     .Where(check => check.IsChecked == true && check.Tag is string)
                     .Select(check => (string)check.Tag)
                     .ToList();
                 draft.UpdatedAt = DateTimeOffset.Now;
+                if (draft.CreatedAt == default)
+                {
+                    draft.CreatedAt = draft.UpdatedAt;
+                }
 
                 var saved = apiProviderStore.Upsert(draft);
-                ReloadProvidersFromStore($"已保存 {DisplayNameFor(saved)} 到 {StorePath}。");
+                var distributionResult = apiProviderDistributor.SetDistribution(saved, saved.DistributionTargets);
+                if (isNew)
+                {
+                    selectedFilter = AllFilterId;
+                    SearchBox.Text = string.Empty;
+                    searchText = string.Empty;
+                }
+
+                ReloadProvidersFromStore($"已保存 {DisplayNameFor(saved)} 到 {StorePath}。{distributionResult.Message}");
             }
             catch (Exception ex)
             {
@@ -291,6 +310,14 @@ public sealed partial class ApiProvidersPage : Page, INotifyPropertyChanged
         };
 
         await dialog.ShowAsync();
+    }
+
+    private ApiProviderDistributionResult SyncProviderDistribution(ApiProviderCardModel provider)
+    {
+        var saved = apiProviderStore.Upsert(provider.ToRecord());
+        var result = apiProviderDistributor.SetDistribution(saved, saved.DistributionTargets);
+        provider.MarkDistributionResult(result);
+        return result;
     }
 
     private void ReloadProvidersFromStore(string? message = null)
@@ -603,7 +630,7 @@ public sealed class ApiProviderCardModel : NotifyModel
     public string TargetSummary => IsDistributed
         ? string.Join("、", DistributionTargets.Where(target => target.IsSelected).Select(target => target.DisplayName))
         : "未分发";
-    public string SyncToolTip => IsDistributed ? "保存分发目标；自动写入目标配置尚未接入" : "未勾选分发目标";
+    public string SyncToolTip => IsDistributed ? "同步到已勾选的目标配置" : "未勾选分发目标";
 
     public string LastSyncText
     {
@@ -660,12 +687,12 @@ public sealed class ApiProviderCardModel : NotifyModel
         OnProviderStateChanged();
     }
 
-    public void MarkDistributionPending()
+    public void MarkDistributionResult(ApiProviderDistributionResult result)
     {
         record.UpdatedAt = DateTimeOffset.Now;
-        LastSyncText = "等待自动分发";
-        SyncGlyph = "\uE946";
-        SyncGlyphBrush = BrushFactory.Orange;
+        LastSyncText = result.Succeeded ? "已同步分发" : "同步失败";
+        SyncGlyph = result.Succeeded ? "\uE73E" : "\uE711";
+        SyncGlyphBrush = result.Succeeded ? BrushFactory.Green : BrushFactory.Red;
     }
 
     private void OnProviderStateChanged()

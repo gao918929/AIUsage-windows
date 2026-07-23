@@ -31,6 +31,20 @@
     <ProjectReference Include="..\AIUsage.Core\AIUsage.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Assets\ProviderIcons\**\*.*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="CopyProviderIconAssetsToPublishDirectory" AfterTargets="Publish" Condition="'$(PublishDir)' != ''">
+    <ItemGroup>
+      <ProviderIconAssetFiles Include="$(MSBuildProjectDirectory)\Assets\ProviderIcons\**\*.*" />
+    </ItemGroup>
+
+    <Copy SourceFiles="@(ProviderIconAssetFiles)"
+          DestinationFiles="@(ProviderIconAssetFiles->'$(PublishDir)Assets\ProviderIcons\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
   <Target Name="CopyWinUIResourcesToPublishDirectory" AfterTargets="Publish" Condition="'$(PublishDir)' != ''">
     <ItemGroup>
       <WinUIResourceFiles Include="$(TargetDir)**\*.xbf;$(TargetDir)**\*.pri" />

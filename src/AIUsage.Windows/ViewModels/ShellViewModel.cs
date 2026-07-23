@@ -37,7 +37,14 @@ public sealed partial class ShellViewModel : ObservableObject
     private static List<NavigationItemViewModel> CreateNavigationItems()
     {
         return AppSection.DefaultNavigation
-            .Select(section => new NavigationItemViewModel(section.Id, WindowsFeatureScanner.TitleFor(section.Id), IconFor(section.Id), GroupFor(section.Id), section.IsHideable))
+            .Select(section => new NavigationItemViewModel(
+                section.Id,
+                WindowsFeatureScanner.TitleFor(section.Id),
+                IconFor(section.Id),
+                ProviderAssetFor(section.Id),
+                TintBrushFor(section.Id),
+                GroupFor(section.Id),
+                section.IsHideable))
             .ToList();
     }
 
@@ -56,16 +63,47 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             AppSectionId.Dashboard => "\uE9F9",
             AppSectionId.Subscriptions => "\uE716",
-            AppSectionId.CpaGateway => "\uE968",
+            AppSectionId.CpaGateway => string.Empty,
             AppSectionId.ApiProviders => "\uE7B8",
-            AppSectionId.Claude => "\uE753",
-            AppSectionId.Codex => "\uE943",
-            AppSectionId.OpenCode => "\uEC7A",
+            AppSectionId.Claude => string.Empty,
+            AppSectionId.Codex => string.Empty,
+            AppSectionId.OpenCode => string.Empty,
             AppSectionId.UsageStats => "\uE9D2",
             AppSectionId.CallAnalytics => "\uE950",
             AppSectionId.Inbox => "\uE7E7",
             AppSectionId.Settings => "\uE713",
             _ => "\uE10F"
+        };
+    }
+
+    private static string? ProviderAssetFor(AppSectionId section)
+    {
+        return section switch
+        {
+            AppSectionId.CpaGateway => "cliproxyapi.svg",
+            AppSectionId.Codex => "codex.png",
+            AppSectionId.Claude => "claude.svg",
+            AppSectionId.OpenCode => "opencode.svg",
+            _ => null
+        };
+    }
+
+    private static string TintBrushFor(AppSectionId section)
+    {
+        return section switch
+        {
+            AppSectionId.Dashboard => "AIUsageNavBlueBrush",
+            AppSectionId.Subscriptions => "AIUsageNavIndigoBrush",
+            AppSectionId.CpaGateway => "AIUsageNavPurpleBrush",
+            AppSectionId.ApiProviders => "AIUsageNavTealBrush",
+            AppSectionId.Claude => "AIUsageNavPrimaryBrush",
+            AppSectionId.Codex => "AIUsageNavPrimaryBrush",
+            AppSectionId.OpenCode => "AIUsageNavPrimaryBrush",
+            AppSectionId.UsageStats => "AIUsageNavGreenBrush",
+            AppSectionId.CallAnalytics => "AIUsageNavPurpleBrush",
+            AppSectionId.Inbox => "AIUsageNavOrangeBrush",
+            AppSectionId.Settings => "AIUsageNavGrayBrush",
+            _ => "AIUsageNavGrayBrush"
         };
     }
 }

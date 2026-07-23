@@ -126,7 +126,7 @@
                         <Button HorizontalAlignment="Left"
                                 Style="{StaticResource ToolbarButtonStyle}"
                                 Click="NewProviderButton_Click"
-                                ToolTipService.ToolTip="创建并保存到本机 JSON store">
+                                ToolTipService.ToolTip="打开新建编辑器，保存后写入本机 JSON store">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Glyph="&#xE710;"
                                           FontFamily="Segoe Fluent Icons"

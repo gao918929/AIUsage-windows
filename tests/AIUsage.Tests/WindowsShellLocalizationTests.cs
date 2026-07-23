@@ -104,7 +104,7 @@ public sealed class WindowsShellLocalizationTests
     }
 
     [Fact]
-    public async Task ShellUsesFaithfulDarkNavigationChrome()
+    public async Task ShellUsesFaithfulLightNavigationChrome()
     {
         var repoRoot = FindRepositoryRoot();
         var appSource = await File.ReadAllTextAsync(Path.Combine(
@@ -123,15 +123,57 @@ public sealed class WindowsShellLocalizationTests
             "AIUsage.Windows",
             "MainWindow.xaml.cs"));
 
-        Assert.Contains("RequestedTheme=\"Dark\"", appSource);
+        Assert.Contains("RequestedTheme=\"Light\"", appSource);
+        Assert.Contains("Color=\"#FFF6F5F3\"", appSource);
+        Assert.Contains("Color=\"#FFFEFDFB\"", appSource);
+        Assert.Contains("Color=\"#1A000000\"", appSource);
+        Assert.DoesNotContain("RequestedTheme=\"Dark\"", appSource);
+        Assert.DoesNotContain("#FF171717", appSource);
+        Assert.DoesNotContain("#FF131716", appSource);
         Assert.Contains("AIUsageWindowBackgroundBrush", appSource);
+        Assert.Contains("AIUsagePaneBackgroundBrush", appSource);
         Assert.Contains("AIUsageSurfaceBrush", appSource);
         Assert.Contains("AIUsageStrokeBrush", appSource);
-        Assert.Contains("RequestedTheme=\"Dark\"", mainWindowXaml);
+        Assert.Contains("AIUsageNavBlueBrush", appSource);
+        Assert.Contains("AIUsageNavTealBrush", appSource);
+        Assert.Contains("AIUsageNavOrangeBrush", appSource);
+        Assert.Contains("RequestedTheme=\"Light\"", mainWindowXaml);
         Assert.Contains("NavigationViewDefaultPaneBackground", mainWindowXaml);
+        Assert.Contains("{StaticResource AIUsagePaneBackgroundBrush}", mainWindowXaml);
+        Assert.DoesNotContain("Color=\"#FFF2F2F4\"", mainWindowXaml);
+        Assert.DoesNotContain("RequestedTheme=\"Dark\"", mainWindowXaml);
+        Assert.DoesNotContain("#FF131716", mainWindowXaml);
         Assert.Contains("NavigationViewItemHeader", mainWindowSource);
         Assert.Contains("Content = \"代理\"", mainWindowSource);
         Assert.Contains("NavigationViewItemSeparator", mainWindowSource);
+    }
+
+    [Fact]
+    public async Task HighDensityWindowsPagesUseLightLocalBrushes()
+    {
+        var repoRoot = FindRepositoryRoot();
+        var relativePaths = new[]
+        {
+            Path.Combine("src", "AIUsage.Windows", "Views", "SubscriptionsPage.xaml.cs"),
+            Path.Combine("src", "AIUsage.Windows", "Views", "UsageStatsPage.xaml.cs"),
+            Path.Combine("src", "AIUsage.Windows", "Views", "CallAnalyticsPage.xaml.cs"),
+            Path.Combine("src", "AIUsage.Windows", "Views", "InboxPage.xaml.cs")
+        };
+
+        foreach (var relativePath in relativePaths)
+        {
+            var source = await File.ReadAllTextAsync(Path.Combine(repoRoot, relativePath));
+
+            Assert.Contains("PrimaryText { get; } = Create(31, 28, 26)", source);
+            Assert.Contains("NeutralBackground { get; } = Create(254, 253, 251, 0.96)", source);
+            Assert.Contains("NeutralBorder { get; } = Create(31, 28, 26, 0.12)", source);
+            Assert.DoesNotContain("Create(28, 30, 35)", source);
+            Assert.DoesNotContain("Create(255, 255, 255, 0.92)", source);
+            Assert.DoesNotContain("Create(222, 225, 232", source);
+            Assert.DoesNotContain("Create(235, 239, 245)", source);
+            Assert.DoesNotContain("Create(31, 35, 35", source);
+            Assert.DoesNotContain("Create(73, 82, 82", source);
+        }
     }
 
     [Fact]
